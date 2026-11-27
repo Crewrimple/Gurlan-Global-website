@@ -42,9 +42,9 @@ jobs:
       - name: Refresh composer.lock when composer.json gained packages
         run: |
           if ! composer validate --no-check-all --no-check-publish --strict 2>/dev/null; then
-            composer update --lock --no-install --no-interaction --no-progress || true
+            composer update --lock --no-install --no-scripts --no-interaction --no-progress || true
             for pkg in $(php -r '$j=json_decode(file_get_contents("composer.json"),true);$l=json_decode(file_get_contents("composer.lock"),true);$have=array_column(array_merge($l["packages"],$l["packages-dev"]),"name");foreach(array_keys(array_merge($j["require"],$j["require-dev"]))as$n){if(str_contains($n,"/")&&!in_array($n,$have,true))echo $n,PHP_EOL;}'); do
-              composer update "$pkg" --with-all-dependencies --no-install --no-interaction --no-progress
+              composer update "$pkg" --with-all-dependencies --no-install --no-scripts --no-interaction --no-progress
             done
           fi
 
