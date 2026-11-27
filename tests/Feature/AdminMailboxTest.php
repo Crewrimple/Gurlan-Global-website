@@ -62,7 +62,7 @@ it('creates a mailbox through the zoho api and mirrors it locally', function () 
     ])->assertRedirect(route('admin.mail.index'))->assertSessionHas('status');
 
     Http::assertSent(fn ($request) => $request->method() === 'POST'
-        && $request['primaryEmailAddress'] === 'Ivan.Petrov@gurlanglobal.com'
+        && $request['primaryEmailAddress'] === 'ivan.petrov@gurlanglobal.com'
         && $request['password'] === 'StrongPass2026'
         && $request->hasHeader('Authorization', 'Zoho-oauthtoken 1000.access-token'));
 
