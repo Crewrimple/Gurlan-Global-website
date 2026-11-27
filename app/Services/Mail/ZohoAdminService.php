@@ -6,6 +6,7 @@ use App\Models\Mailbox;
 use App\Models\ZohoConnection;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -309,7 +310,7 @@ class ZohoAdminService
     /**
      * @return array<string, mixed>
      */
-    private function dataOrFail(\Illuminate\Http\Client\Response $response, string $action): array
+    private function dataOrFail(Response $response, string $action): array
     {
         $json = $response->json();
         $status = is_array($json) ? ($json['status'] ?? []) : [];

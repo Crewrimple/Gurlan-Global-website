@@ -13,6 +13,7 @@ use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
+use Webklex\PHPIMAP\Exceptions\AuthFailedException;
 
 class WebmailController extends Controller
 {
@@ -234,7 +235,7 @@ class WebmailController extends Controller
 
         try {
             return response()->json($operation($client));
-        } catch (\Webklex\PHPIMAP\Exceptions\AuthFailedException) {
+        } catch (AuthFailedException) {
             $this->session->forget();
 
             return response()->json(['message' => __('webmail.session_expired'), 'login' => route('webmail.login')], 401);
