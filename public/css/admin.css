@@ -382,3 +382,44 @@ button { cursor: pointer; }
     .admin-message-body, .admin-message-card .admin-card-actions { margin-left: 0; padding-left: 0; }
     .admin-delete-action { margin-left: 0 !important; }
 }
+
+/* ── Почта: ящики Zoho ─────────────────────────────────────────────── */
+.admin-topbar-links { display: flex; align-items: center; gap: 18px; }
+.admin-content .admin-action-button.is-primary { border-color: #0f6a4b; color: #fff; background: linear-gradient(135deg, #1d7a57, #0d3e29); }
+.admin-content .admin-action-button.is-primary:hover { border-color: #0d3e29; background: linear-gradient(135deg, #1a6f50, #0b3323); }
+.admin-content section.admin-mail-connection { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 24px; padding: 18px 22px; border-color: #e6d9b8; background: linear-gradient(135deg, #fffaf0, #fff); animation: adminMailRise .45s ease both; }
+.admin-content section.admin-mail-connection.is-connected { border-color: #bfe3d0; background: linear-gradient(135deg, #f1fbf5, #fff); }
+.admin-mail-connection > div:first-child { display: flex; align-items: center; gap: 14px; }
+.admin-mail-connection h2 { margin: 0; font-size: 16px; }
+.admin-mail-connection p { margin: 3px 0 0; color: #66766d; font-size: 12px; }
+.admin-mail-connection code { padding: 1px 6px; border-radius: 6px; background: #f1f5f3; font-size: 11px; }
+.admin-mail-connection-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: #d9a92e; box-shadow: 0 0 0 5px rgb(217 169 46 / .16); }
+.admin-mail-connection.is-connected .admin-mail-connection-dot { background: #22a66f; box-shadow: 0 0 0 5px rgb(34 166 111 / .14); animation: adminMailPulse 2.4s ease-in-out infinite; }
+.admin-mail-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; margin-top: 22px; }
+.admin-content article.admin-mail-card { display: grid; gap: 14px; padding: 20px; animation: adminMailRise .5s ease both; }
+.admin-content article.admin-mail-card:nth-child(2) { animation-delay: .05s; }
+.admin-content article.admin-mail-card:nth-child(3) { animation-delay: .1s; }
+.admin-content article.admin-mail-card:nth-child(4) { animation-delay: .15s; }
+.admin-content article.admin-mail-card:nth-child(5) { animation-delay: .2s; }
+.admin-content article.admin-mail-card.is-disabled { opacity: .72; }
+.admin-mail-card-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.admin-mail-avatar { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 14px; color: #fff; background: linear-gradient(145deg, #1d7a57, #0d3e29); font-size: 16px; font-weight: 800; }
+.admin-mail-identity { min-width: 0; }
+.admin-mail-identity h2 { margin: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-mail-identity a { display: block; overflow: hidden; color: #21825e; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.admin-message-badge.is-ok { color: #116143; background: #daf3e5; }
+.admin-message-badge.is-off { color: #8a3b3b; background: #fbe3e3; }
+.admin-mail-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.admin-mail-meta dt { color: #8a968f; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.admin-mail-meta dd { margin: 3px 0 0; font-size: 12px; font-weight: 600; }
+.admin-mail-storage { height: 6px; overflow: hidden; border-radius: 999px; background: #e8efeb; }
+.admin-mail-storage span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #50d873, #1d7a57); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.admin-content details.admin-mail-password { border-top: 1px solid #edf1ef; padding-top: 12px; }
+.admin-content details.admin-mail-password summary { cursor: pointer; color: #21825e; font-size: 12px; font-weight: 700; }
+.admin-content details.admin-mail-password form { gap: 10px; margin-top: 10px; }
+.admin-mail-address { display: flex; align-items: center; overflow: hidden; border: 1px solid #d6d3d1; border-radius: 11px; background: #fff; }
+.admin-mail-address:focus-within { border-color: #059669; box-shadow: 0 0 0 3px rgb(16 185 129 / .13); }
+.admin-content .admin-mail-address input { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.admin-mail-address span { flex: none; padding: 10px 12px; border-left: 1px solid #e7e5e4; color: #57534e; background: #f5f5f4; font-size: 13px; }
+@keyframes adminMailRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes adminMailPulse { 0%, 100% { box-shadow: 0 0 0 5px rgb(34 166 111 / .14); } 50% { box-shadow: 0 0 0 9px rgb(34 166 111 / .05); } }
