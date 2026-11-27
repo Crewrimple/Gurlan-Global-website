@@ -1,0 +1,249 @@
+<?php
+
+namespace App\Http\Controllers\Mail;
+
+use App\Http\Controllers\Controller;
+use App\Services\Mail\HtmlMailSanitizer;
+use App\Services\Mail\MailboxSession;
+use App\Services\Mail\MailClientService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Throwable;
+
+class WebmailController extends Controller
+{
+    private const MAX_ATTACHMENT_KB = 20 * 1024;
+
+    public function __construct(
+        private readonly MailboxSession $session,
+        private readonly HtmlMailSanitizer $sanitizer,
+    ) {}
+
+    public function index(): View
+    {
+        $credentials = $this->session->credentials();
+
+        return view('mail.app', [
+            'account' => ['email' => $credentials['email'], 'name' => $credentials['name']],
+            'locale' => app()->getLocale(),
+            'strings' => __('webmail'),
+        ]);
+    }
+
+    public function folders(): JsonResponse
+    {
+        return $this->guard(fn (MailClientService $client) => ['folders' => $client->folders()]);
+    }
+
+    public function messages(Request $request, string $folder): JsonResponse
+    {
+        $validated = $request->validate([
+            'page' => ['nullable', 'integer', 'min:1', 'max:5000'],
+            'q' => ['nullable', 'string', 'max:120'],
+            'filter' => ['nullable', Rule::in(['', 'unread', 'flagged'])],
+        ]);
+
+        return $this->guard(fn (MailClientService $client) => $client->messages(
+            $folder,
+            (int) ($validated['page'] ?? 1),
+            30,
+            (string) ($validated['q'] ?? ''),
+            (string) ($validated['filter'] ?? ''),
+        ));
+    }
+
+    public function show(Request $request, string $folder, int $uid): JsonResponse
+    {
+        return $this->guard(fn (MailClientService $client) => ['message' => $client->message($folder, $uid, $request->boolean('images'))]);
+    }
+
+    public function attachment(string $folder, int $uid, int $index): Response|RedirectResponse
+    {
+        $credentials = $this->session->credentials();
+        $client = MailClientService::for($credentials['email'], $credentials['password']);
+
+        try {
+            $attachment = $client->attachment($folder, $uid, $index);
+        } catch (Throwable $exception) {
+            abort(404, $exception->getMessage());
+        } finally {
+            $client->disconnect();
+        }
+
+        $inline = str_starts_with($attachment['type'], 'image/') || $attachment['type'] === 'application/pdf';
+
+        return response($attachment['content'], 200, [
+            'Content-Type' => $attachment['type'],
+            'Content-Length' => (string) strlen($attachment['content']),
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename*=UTF-8\'\''.rawurlencode($attachment['name']),
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'",
+        ]);
+    }
+
+    public function send(Request $request): JsonResponse
+    {
+        $draft = $this->validateDraft($request);
+
+        return $this->guard(function (MailClientService $client) use ($draft, $request): array {
+            $attachments = [];
+
+            foreach ($request->file('attachments', []) as $file) {
+                $attachments[] = [
+                    'path' => $file->getRealPath(),
+                    'name' => $file->getClientOriginalName(),
+                    'type' => $file->getMimeType(),
+                ];
+            }
+
+            $client->send($draft + ['attachments' => $attachments], $this->session->credentials()['name']);
+
+            if (filled($draft['in_reply_to']) && filled($draft['reply_folder']) && $draft['reply_uid']) {
+                try {
+                    $client->setAnswered($draft['reply_folder'], [(int) $draft['reply_uid']]);
+                } catch (Throwable) {
+                    // The "answered" flag is cosmetic.
+                }
+            }
+
+            return ['sent' => true, 'message' => __('webmail.message_sent')];
+        });
+    }
+
+    public function draft(Request $request): JsonResponse
+    {
+        $draft = $this->validateDraft($request, false);
+
+        return $this->guard(function (MailClientService $client) use ($draft): array {
+            $client->saveDraft($draft, $this->session->credentials()['name']);
+
+            return ['saved' => true, 'message' => __('webmail.draft_saved')];
+        });
+    }
+
+    public function flags(Request $request, string $folder): JsonResponse
+    {
+        $validated = $request->validate([
+            'uids' => ['required', 'array', 'min:1', 'max:200'],
+            'uids.*' => ['integer', 'min:1'],
+            'seen' => ['nullable', 'boolean'],
+            'flagged' => ['nullable', 'boolean'],
+        ]);
+
+        return $this->guard(function (MailClientService $client) use ($validated, $folder): array {
+            if (array_key_exists('seen', $validated) && $validated['seen'] !== null) {
+                $client->setSeen($folder, $validated['uids'], (bool) $validated['seen']);
+            }
+
+            if (array_key_exists('flagged', $validated) && $validated['flagged'] !== null) {
+                $client->setFlagged($folder, $validated['uids'], (bool) $validated['flagged']);
+            }
+
+            return ['updated' => count($validated['uids'])];
+        });
+    }
+
+    public function move(Request $request, string $folder): JsonResponse
+    {
+        $validated = $request->validate([
+            'uids' => ['required', 'array', 'min:1', 'max:200'],
+            'uids.*' => ['integer', 'min:1'],
+            'target' => ['required', 'string', 'max:300'],
+        ]);
+
+        return $this->guard(function (MailClientService $client) use ($validated, $folder): array {
+            $client->move($folder, $validated['uids'], $validated['target']);
+
+            return ['moved' => count($validated['uids']), 'message' => __('webmail.moved')];
+        });
+    }
+
+    public function destroy(Request $request, string $folder): JsonResponse
+    {
+        $validated = $request->validate([
+            'uids' => ['required', 'array', 'min:1', 'max:200'],
+            'uids.*' => ['integer', 'min:1'],
+        ]);
+
+        return $this->guard(function (MailClientService $client) use ($validated, $folder): array {
+            $client->delete($folder, $validated['uids']);
+
+            return ['deleted' => count($validated['uids']), 'message' => __('webmail.deleted')];
+        });
+    }
+
+    /**
+     * @return array{to: list<string>, cc: list<string>, bcc: list<string>, subject: string, text: string, html: string|null, in_reply_to: string|null, references: string|null, reply_folder: string|null, reply_uid: int|null}
+     */
+    private function validateDraft(Request $request, bool $requireRecipient = true): array
+    {
+        $validated = $request->validate([
+            'to' => [$requireRecipient ? 'required' : 'nullable', 'string', 'max:2000'],
+            'cc' => ['nullable', 'string', 'max:2000'],
+            'bcc' => ['nullable', 'string', 'max:2000'],
+            'subject' => ['nullable', 'string', 'max:300'],
+            'body' => ['nullable', 'string', 'max:200000'],
+            'in_reply_to' => ['nullable', 'string', 'max:500'],
+            'references' => ['nullable', 'string', 'max:5000'],
+            'reply_folder' => ['nullable', 'string', 'max:300'],
+            'reply_uid' => ['nullable', 'integer', 'min:1'],
+            'attachments' => ['nullable', 'array', 'max:10'],
+            'attachments.*' => ['file', 'max:'.self::MAX_ATTACHMENT_KB],
+        ]);
+
+        $recipients = fn (?string $raw): array => array_values(array_unique(array_filter(
+            array_map(fn (string $value) => strtolower(trim($value)), preg_split('/[,;\s]+/', (string) $raw) ?: []),
+            fn (string $value) => filter_var($value, FILTER_VALIDATE_EMAIL) !== false,
+        )));
+
+        $to = $recipients($validated['to'] ?? null);
+
+        if ($requireRecipient && $to === []) {
+            abort(response()->json(['message' => __('webmail.invalid_recipient'), 'errors' => ['to' => [__('webmail.invalid_recipient')]]], 422));
+        }
+
+        $text = (string) ($validated['body'] ?? '');
+
+        return [
+            'to' => $to,
+            'cc' => $recipients($validated['cc'] ?? null),
+            'bcc' => $recipients($validated['bcc'] ?? null),
+            'subject' => trim((string) ($validated['subject'] ?? '')),
+            'text' => $text,
+            'html' => $text !== '' ? '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#171717">'.$this->sanitizer->textToHtml($text).'</div>' : null,
+            'in_reply_to' => $validated['in_reply_to'] ?? null,
+            'references' => $validated['references'] ?? null,
+            'reply_folder' => $validated['reply_folder'] ?? null,
+            'reply_uid' => isset($validated['reply_uid']) ? (int) $validated['reply_uid'] : null,
+        ];
+    }
+
+    /**
+     * Run a mailbox operation with the session credentials and turn failures into JSON errors.
+     *
+     * @param  callable(MailClientService): array<string, mixed>  $operation
+     */
+    private function guard(callable $operation): JsonResponse
+    {
+        $credentials = $this->session->credentials();
+        $client = MailClientService::for($credentials['email'], $credentials['password']);
+
+        try {
+            return response()->json($operation($client));
+        } catch (\Webklex\PHPIMAP\Exceptions\AuthFailedException) {
+            $this->session->forget();
+
+            return response()->json(['message' => __('webmail.session_expired'), 'login' => route('webmail.login')], 401);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json(['message' => $exception->getMessage() ?: __('webmail.generic_error')], 502);
+        } finally {
+            $client->disconnect();
+        }
+    }
+}

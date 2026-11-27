@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureMailboxSession;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\SecureAdminResponse;
+use App\Http\Middleware\SetWebmailLocale;
 use App\Http\Middleware\TrackSiteVisit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
             'secure-admin' => SecureAdminResponse::class,
             'site-analytics' => TrackSiteVisit::class,
+            'webmail' => EnsureMailboxSession::class,
+            'webmail-locale' => SetWebmailLocale::class,
         ]);
         $middleware->redirectGuestsTo(fn () => route('admin.login'));
     })
