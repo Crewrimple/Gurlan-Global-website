@@ -17,6 +17,7 @@ use Webklex\PHPIMAP\Exceptions\AuthFailedException;
 use Webklex\PHPIMAP\Exceptions\ConnectionFailedException;
 use Webklex\PHPIMAP\Exceptions\ImapServerErrorException;
 use Webklex\PHPIMAP\Folder;
+use Webklex\PHPIMAP\IMAP;
 use Webklex\PHPIMAP\Message;
 
 /**
@@ -75,7 +76,7 @@ class MailClientService
 
         $manager = new ClientManager([
             'options' => [
-                'fetch' => \Webklex\PHPIMAP\IMAP::FT_PEEK,
+                'fetch' => IMAP::FT_PEEK,
                 'fetch_body' => true,
                 'fetch_flags' => true,
                 'soft_fail' => false,

@@ -3,6 +3,7 @@
 use App\Models\Mailbox;
 use App\Services\Mail\MailboxSession;
 use App\Services\Mail\MailClientService;
+use Mockery\MockInterface;
 use Webklex\PHPIMAP\Exceptions\AuthFailedException;
 
 beforeEach(function () {
@@ -12,7 +13,7 @@ beforeEach(function () {
 /**
  * @param  array<string, mixed>  $expectations  method => return value (or closure)
  */
-function fakeMailClient(array $expectations = []): Mockery\MockInterface
+function fakeMailClient(array $expectations = []): MockInterface
 {
     $mock = Mockery::mock(MailClientService::class);
     $mock->shouldReceive('disconnect')->zeroOrMoreTimes();
