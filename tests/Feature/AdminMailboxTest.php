@@ -151,6 +151,15 @@ it('syncs the organization mailboxes from zoho', function () {
     $this->assertDatabaseMissing('mailboxes', ['id' => $stale->id]);
 });
 
+it('falls back to ZOHO_ORG_ID from the environment when discovery is impossible', function () {
+    config()->set('services.zoho.org_id', '999');
+    $connection = ZohoConnection::factory()->create(['org_id' => null]);
+    Http::fake(['mail.zoho.eu/api/organization/999/accounts*' => Http::response(['status' => ['code' => 200], 'data' => []])]);
+
+    $this->actingAs($this->admin)->post(route('admin.mail.sync'))->assertRedirect(route('admin.mail.index'))->assertSessionHas('status', 'Синхронизировано ящиков: 0.');
+    expect($connection->fresh()->org_id)->toBe('999');
+});
+
 it('completes the zoho oauth handshake only with a matching state', function () {
     $this->actingAs($this->admin)->post(route('admin.mail.zoho.connect'))->assertRedirect();
     $state = session('zoho.oauth_state');
