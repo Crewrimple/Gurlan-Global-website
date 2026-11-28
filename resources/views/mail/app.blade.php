@@ -52,11 +52,11 @@
                 <div class="wm-user">
                     <div class="wm-avatar">{{ mb_strtoupper(mb_substr($account['name'], 0, 1)) }}</div>
                     <div><strong>{{ $account['name'] }}</strong><small>{{ $account['email'] }}</small></div>
-                    <form method="POST" action="{{ route('webmail.logout') }}">
-                        @csrf
-                        <button type="submit" title="{{ __('webmail.sign_out') }}" aria-label="{{ __('webmail.sign_out') }}">↗</button>
-                    </form>
                 </div>
+                <form class="wm-logout" method="POST" action="{{ route('webmail.logout') }}">
+                    @csrf
+                    <button class="wm-btn wm-btn-ghost" type="submit">{{ __('webmail.sign_out') }} <b aria-hidden="true">→</b></button>
+                </form>
                 <a class="wm-side-site" href="{{ route('site.page', ['locale' => $locale]) }}">← {{ __('webmail.back_to_site') }}</a>
             </div>
         </aside>

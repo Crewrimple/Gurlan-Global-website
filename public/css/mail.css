@@ -112,14 +112,16 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 800; lett
 .wm-side-footer .wm-lang { justify-self: start; border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); }
 .wm-side-footer .wm-lang a { color: #9db8ab; }
 .wm-side-footer .wm-lang a[aria-current="page"] { color: var(--green-deep); background: var(--green-light); }
-.wm-user { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.wm-user { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 10px; }
 .wm-avatar { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; color: var(--green-deep); background: #d3f7e1; font-family: var(--font-display); font-size: 13px; font-weight: 800; }
 .wm-user strong, .wm-user small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wm-user strong { color: var(--white); font-size: 12px; }
 .wm-user small { color: #729386; font-size: 10px; }
-.wm-user form { margin: 0; }
-.wm-user button { width: 32px; height: 32px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; color: #d6d3d1; background: transparent; transition: .2s; }
-.wm-user button:hover { color: var(--white); background: rgba(255, 255, 255, .1); }
+.wm-logout { margin: 0; }
+.wm-logout .wm-btn { width: 100%; min-height: 40px; border-color: rgba(255, 255, 255, .16); color: #e4efe9; background: rgba(255, 255, 255, .06); font-size: 13px; }
+.wm-logout .wm-btn:hover { border-color: rgba(255, 255, 255, .3); color: var(--white); background: rgba(255, 255, 255, .12); }
+.wm-logout .wm-btn b { font-weight: 800; transition: transform .3s var(--ease); }
+.wm-logout .wm-btn:hover b { transform: translateX(3px); }
 .wm-side-site { color: #86a898; font-size: 12px; transition: color .2s; }
 .wm-side-site:hover { color: var(--white); }
 
