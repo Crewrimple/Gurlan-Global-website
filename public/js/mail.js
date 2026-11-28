@@ -8,7 +8,6 @@
     const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
 
     const FOLDER_ICONS = { inbox: '▣', sent: '➤', drafts: '✎', spam: '⚠', trash: '🗑', archive: '▤', templates: '❏' };
-    const LOCALE_TAGS = { ru: 'ru-RU', en: 'en-GB', uz: 'uz-Latn-UZ' };
 
     const state = {
         folders: [],
@@ -75,21 +74,23 @@
         return hash;
     }
 
+    function pad(value) {
+        return String(value).padStart(2, '0');
+    }
+
     function formatDate(iso, long) {
         if (!iso) return '';
         const date = new Date(iso);
         if (Number.isNaN(date.getTime())) return '';
-        const tag = LOCALE_TAGS[WM.locale] || 'ru-RU';
-        if (long) {
-            return date.toLocaleString(tag, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-        }
+        const dmy = `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
+        const hm = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        if (long) return `${dmy} ${hm}:${pad(date.getSeconds())}`;
         const now = new Date();
-        const sameDay = date.toDateString() === now.toDateString();
-        if (sameDay) return date.toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit' });
+        if (date.toDateString() === now.toDateString()) return hm;
         const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
         if (date.toDateString() === yesterday.toDateString()) return t.yesterday || 'Yesterday';
-        if (date.getFullYear() === now.getFullYear()) return date.toLocaleDateString(tag, { day: 'numeric', month: 'short' });
-        return date.toLocaleDateString(tag, { day: '2-digit', month: '2-digit', year: '2-digit' });
+        if (date.getFullYear() === now.getFullYear()) return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}`;
+        return dmy;
     }
 
     function formatSize(bytes) {
