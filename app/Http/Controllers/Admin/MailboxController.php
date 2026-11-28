@@ -100,6 +100,36 @@ class MailboxController extends Controller
         return redirect()->route('admin.mail.index')->with('status', $validated['enabled'] ? "Ящик {$mailbox->email} включён." : "Ящик {$mailbox->email} отключён.");
     }
 
+    public function enableImap(Mailbox $mailbox): RedirectResponse
+    {
+        try {
+            $this->zoho->setImapEnabled($mailbox, true);
+        } catch (Throwable $exception) {
+            return back()->withErrors(['zoho' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('admin.mail.index')->with('status', "IMAP включён для {$mailbox->email}. Теперь этот ящик может входить в почту на сайте.");
+    }
+
+    public function enableImapForAll(): RedirectResponse
+    {
+        $done = [];
+        $failed = [];
+
+        foreach (Mailbox::query()->whereNotNull('zoho_account_id')->get() as $mailbox) {
+            try {
+                $this->zoho->setImapEnabled($mailbox, true);
+                $done[] = $mailbox->email;
+            } catch (Throwable $exception) {
+                $failed[] = $mailbox->email.' ('.$exception->getMessage().')';
+            }
+        }
+
+        $redirect = redirect()->route('admin.mail.index')->with('status', 'IMAP включён: '.count($done).' ящиков.');
+
+        return $failed === [] ? $redirect : $redirect->withErrors(['zoho' => 'Не удалось включить IMAP: '.implode('; ', $failed)]);
+    }
+
     public function destroy(Mailbox $mailbox): RedirectResponse
     {
         try {

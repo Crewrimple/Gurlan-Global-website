@@ -50,6 +50,7 @@ it('creates a mailbox through the zoho api and mirrors it locally', function () 
             'status' => ['code' => 201, 'description' => 'Created'],
             'data' => ['accountId' => '777', 'zuid' => '888', 'role' => 'member', 'allowedStorage' => 5120],
         ], 201),
+        'mail.zoho.eu/api/organization/123456789/accounts/777' => Http::response(['status' => ['code' => 200, 'description' => 'success'], 'data' => []]),
     ]);
 
     $this->actingAs($this->admin)->post(route('admin.mail.store'), [
@@ -65,6 +66,10 @@ it('creates a mailbox through the zoho api and mirrors it locally', function () 
         && $request['primaryEmailAddress'] === 'ivan.petrov@gurlanglobal.com'
         && $request['password'] === 'StrongPass2026'
         && $request->hasHeader('Authorization', 'Zoho-oauthtoken 1000.access-token'));
+    Http::assertSent(fn ($request) => $request->method() === 'PUT'
+        && str_ends_with($request->url(), '/accounts/777')
+        && $request['mode'] === 'updateIMAPStatus'
+        && $request['imapAccessEnabled'] === true);
 
     $this->assertDatabaseHas('mailboxes', [
         'email' => 'ivan.petrov@gurlanglobal.com',
@@ -114,6 +119,19 @@ it('resets passwords, toggles status and deletes mailboxes via zoho', function (
     $this->actingAs($this->admin)->delete(route('admin.mail.destroy', $mailbox))->assertRedirect(route('admin.mail.index'));
     Http::assertSent(fn ($request) => $request->method() === 'DELETE');
     $this->assertDatabaseMissing('mailboxes', ['id' => $mailbox->id]);
+});
+
+it('switches imap on for one mailbox or all of them', function () {
+    ZohoConnection::factory()->create();
+    $first = Mailbox::factory()->create(['zoho_account_id' => '1', 'zoho_zuid' => '11']);
+    $second = Mailbox::factory()->create(['zoho_account_id' => '2', 'zoho_zuid' => '22']);
+    Http::fake(['mail.zoho.eu/*' => Http::response(['status' => ['code' => 200, 'description' => 'success'], 'data' => []])]);
+
+    $this->actingAs($this->admin)->patch(route('admin.mail.imap', $first))->assertRedirect(route('admin.mail.index'))->assertSessionHas('status');
+    Http::assertSent(fn ($request) => $request['mode'] === 'updateIMAPStatus' && $request['zuid'] === '11' && $request['imapAccessEnabled'] === true);
+
+    $this->actingAs($this->admin)->post(route('admin.mail.imap-all'))->assertRedirect(route('admin.mail.index'))->assertSessionHas('status', 'IMAP включён: 2 ящиков.');
+    Http::assertSent(fn ($request) => $request['mode'] === 'updateIMAPStatus' && $request['zuid'] === '22');
 });
 
 it('syncs the organization mailboxes from zoho', function () {
