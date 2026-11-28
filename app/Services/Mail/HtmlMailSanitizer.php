@@ -13,6 +13,8 @@ use DOMXPath;
  */
 class HtmlMailSanitizer
 {
+    private const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
     private const FORBIDDEN_TAGS = ['script', 'iframe', 'object', 'embed', 'applet', 'form', 'input', 'button', 'select', 'textarea', 'meta', 'link', 'base', 'frame', 'frameset', 'noscript', 'svg', 'math', 'template'];
 
     /**
@@ -118,8 +120,7 @@ class HtmlMailSanitizer
             }
 
             $image->setAttribute('data-blocked-src', $src);
-            $image->setAttribute('src', '');
-            $image->setAttribute('alt', $image->getAttribute('alt') ?: '');
+            $image->setAttribute('src', self::TRANSPARENT_PIXEL);
 
             return;
         }

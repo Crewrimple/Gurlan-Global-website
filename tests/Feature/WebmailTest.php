@@ -81,12 +81,27 @@ it('serves folders and messages from the mailbox as json', function () {
 
             return ['messages' => [], 'total' => 0, 'page' => 2, 'per_page' => $perPage, 'pages' => 1];
         },
-        'message' => fn (string $folder, int $uid, bool $images) => ['uid' => $uid, 'folder' => $folder, 'subject' => 'Hi', 'html' => '<p>Hi</p>', 'has_remote_images' => ! $images],
+        'message' => fn (string $folder, int $uid, bool $images) => ['uid' => $uid, 'folder' => $folder, 'subject' => 'Hi', 'html' => '<p>Hi</p>', 'seen' => true, 'has_remote_images' => ! $images],
     ]);
 
     $this->getJson(route('webmail.api.folders'))->assertOk()->assertJsonPath('folders.0.unread', 1);
     $this->getJson(route('webmail.api.messages', ['folder' => 'inbox', 'page' => 2, 'q' => 'invoice', 'filter' => 'unread']))->assertOk()->assertJsonPath('page', 2);
     $this->getJson(route('webmail.api.message', ['folder' => 'inbox', 'uid' => 42, 'images' => 1]))->assertOk()->assertJsonPath('message.has_remote_images', false);
+});
+
+it('caches mailbox reads and marks a peeked message as seen only when it is opened', function () {
+    signInToWebmail();
+    $client = fakeMailClient();
+    $client->shouldReceive('folders')->once()->andReturn([['key' => 'inbox', 'path' => 'INBOX', 'name' => 'INBOX', 'system' => true, 'total' => 1, 'unread' => 1]]);
+    $client->shouldReceive('message')->once()->with('inbox', 5, true, false)->andReturn(['uid' => 5, 'subject' => 'Hi', 'html' => '', 'seen' => false]);
+    $client->shouldReceive('setSeen')->once()->with('inbox', [5], true);
+
+    $this->getJson(route('webmail.api.folders'))->assertOk();
+    $this->getJson(route('webmail.api.folders'))->assertOk()->assertJsonPath('folders.0.unread', 1);
+
+    $this->getJson(route('webmail.api.message', ['folder' => 'inbox', 'uid' => 5, 'peek' => 1]))->assertOk()->assertJsonPath('message.seen', false);
+    $this->getJson(route('webmail.api.message', ['folder' => 'inbox', 'uid' => 5]))->assertOk()->assertJsonPath('message.seen', true);
+    $this->getJson(route('webmail.api.message', ['folder' => 'inbox', 'uid' => 5]))->assertOk()->assertJsonPath('message.seen', true);
 });
 
 it('validates recipients before sending and reports the result', function () {
