@@ -17,7 +17,7 @@ function fakeMailClient(array $expectations = []): MockInterface
 {
     $mock = Mockery::mock(MailClientService::class);
     $mock->shouldReceive('disconnect')->zeroOrMoreTimes();
-    $mock->shouldReceive('prefetchMessages')->zeroOrMoreTimes()->andReturn([]);
+    $mock->shouldReceive('prefetchMessages')->zeroOrMoreTimes()->andReturn([])->byDefault();
 
     foreach ($expectations as $method => $result) {
         $expectation = $mock->shouldReceive($method);
