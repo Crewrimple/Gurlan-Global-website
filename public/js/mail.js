@@ -106,16 +106,45 @@
         return state.folders.find((folder) => folder.key === state.folder) || null;
     }
 
-    function toast(message, kind) {
+    function toast(message, kind, action) {
         const node = document.createElement('div');
         node.className = 'wm-toast' + (kind ? ' is-' + kind : '');
         node.textContent = message;
+
+        if (action) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = action.label;
+            button.addEventListener('click', () => { action.onClick(); dismiss(); });
+            node.appendChild(button);
+        }
+
         el.toasts.appendChild(node);
         requestAnimationFrame(() => node.classList.add('is-in'));
-        setTimeout(() => {
+        const timer = setTimeout(dismiss, action ? 8000 : 3600);
+
+        function dismiss() {
+            clearTimeout(timer);
             node.classList.remove('is-in');
             setTimeout(() => node.remove(), 350);
-        }, 3600);
+        }
+    }
+
+    async function showSentMessage(subject) {
+        if (!state.folders.some((folder) => folder.key === 'sent')) return;
+        state.folder = 'sent';
+        state.page = 1;
+        state.q = '';
+        state.filter = '';
+        el.search.value = '';
+        el.filters.forEach((item) => item.classList.toggle('is-active', item.dataset.filter === ''));
+        state.selected.clear();
+        renderFolders();
+        closeReader();
+        closeSide();
+        await loadMessages(false, true);
+        const match = state.messages.find((item) => (item.subject || '') === (subject || t.no_subject)) || state.messages[0];
+        if (match) openMessage(match.uid);
     }
 
     async function api(path, options) {
@@ -561,8 +590,9 @@
         $('span', button).textContent = button.dataset.busy;
 
         try {
+            const subject = el.composeForm.subject.value.trim();
             const data = await api('/send', { method: 'POST', body: composeFormData() });
-            toast(data.message || t.message_sent, 'ok');
+            toast(data.message || t.message_sent, 'ok', { label: t.view_sent, onClick: () => showSentMessage(subject) });
             if (el.composeForm.reply_uid.value) patchRow(Number(el.composeForm.reply_uid.value), { answered: true });
             closeCompose();
             if (state.folder === 'sent') setTimeout(() => loadMessages(true, true), 1200);
