@@ -587,12 +587,12 @@ class MailClientService
 
                 $addresses[] = [
                     'name' => $this->decodeHeader((string) ($address->personal ?? '')),
-                    'email' => strtolower(trim($mail, " 	<>")),
+                    'email' => strtolower(trim($mail, ' 	<>')),
                 ];
             } elseif (is_array($address)) {
                 $addresses[] = [
                     'name' => $this->decodeHeader((string) ($address['personal'] ?? $address['name'] ?? '')),
-                    'email' => strtolower(trim((string) ($address['mail'] ?? $address['email'] ?? ''), " 	<>")),
+                    'email' => strtolower(trim((string) ($address['mail'] ?? $address['email'] ?? ''), ' 	<>')),
                 ];
             } elseif (is_string($address) && str_contains($address, '@')) {
                 if (preg_match('/^\s*(.*?)\s*<([^>]+)>\s*$/', $address, $parts)) {
