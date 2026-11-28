@@ -51,6 +51,9 @@
                     <b>↗</b>
                 </a>
                 <a class="header-contact" href="{{ $contactUrl }}">{{ $site->text($locale, 'common', 'contact_cta') }}</a>
+                <a class="mail-icon" href="{{ route('webmail.login', ['lang' => $locale]) }}" title="{{ $english ? 'Corporate mail' : ($uzbek ? 'Korporativ pochta' : 'Корпоративная почта') }}" aria-label="{{ $english ? 'Corporate mail' : ($uzbek ? 'Korporativ pochta' : 'Корпоративная почта') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
+                </a>
                 <a class="phone-icon" href="tel:{{ $site->setting('phone') }}" aria-label="{{ $site->setting('phone') }}">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.1 3.8 9.4 7l-1.6 2a14 14 0 0 0 7.2 7.2l2-1.6 3.2 2.3-.8 3.1a2 2 0 0 1-2.2 1.5A18.2 18.2 0 0 1 2.5 6.8 2 2 0 0 1 4 4.6l3.1-.8Z"/></svg>
                 </a>
@@ -76,6 +79,7 @@
             <a class="uzum-nav-link" href="{{ $uzumStoreUrl }}" target="_blank" rel="noopener noreferrer">{{ $uzumStoreLabel }} <span aria-hidden="true">↗</span></a>
         </nav>
         <a class="mobile-menu-contact" href="{{ $contactUrl }}">{{ $english ? 'Contact us' : ($uzbek ? 'Biz bilan bog‘laning' : 'Связаться с нами') }} ↗</a>
+        <a class="mobile-menu-contact mobile-menu-mail" href="{{ route('webmail.login', ['lang' => $locale]) }}">{{ $english ? 'Corporate mail' : ($uzbek ? 'Korporativ pochta' : 'Корпоративная почта') }} ✉</a>
         <div class="mobile-menu-languages">
             <a href="{{ route('site.page', ['locale' => 'en', 'page' => $page === 'home' ? null : $page]) }}" lang="en" @if ($english) aria-current="page" @endif>en</a>
             <a href="{{ route('site.page', ['locale' => 'ru', 'page' => $page === 'home' ? null : $page]) }}" lang="ru" @if ($locale === 'ru') aria-current="page" @endif>ru</a>
