@@ -125,7 +125,7 @@ class WebmailController extends Controller
         $version = $this->version();
         $email = $credentials['email'];
 
-        app()->terminating(function () use ($credentials, $folder, $missing, $version, $email): void {
+        $this->afterResponse(function () use ($credentials, $folder, $missing, $version, $email): void {
             $client = MailClientService::for($credentials['email'], $credentials['password']);
 
             try {
@@ -156,7 +156,7 @@ class WebmailController extends Controller
 
                 $credentials = $this->session->credentials();
 
-                app()->terminating(function () use ($credentials, $folder, $uid): void {
+                $this->afterResponse(function () use ($credentials, $folder, $uid): void {
                     $client = MailClientService::for($credentials['email'], $credentials['password']);
 
                     try {
@@ -338,6 +338,20 @@ class WebmailController extends Controller
             'reply_folder' => $validated['reply_folder'] ?? null,
             'reply_uid' => isset($validated['reply_uid']) ? (int) $validated['reply_uid'] : null,
         ];
+    }
+
+    /**
+     * Run work once the response has been flushed to the browser (PHP-FPM finishes the request first).
+     */
+    private function afterResponse(Closure $callback): void
+    {
+        if (app()->runningUnitTests()) {
+            $callback();
+
+            return;
+        }
+
+        app()->terminating($callback);
     }
 
     /**
