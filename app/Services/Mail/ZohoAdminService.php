@@ -145,6 +145,12 @@ class ZohoAdminService
             return (string) $connection->org_id;
         }
 
+        if ($connection && filled(config('services.zoho.org_id'))) {
+            $connection->forceFill(['org_id' => (string) config('services.zoho.org_id')])->save();
+
+            return (string) $connection->org_id;
+        }
+
         if ($connection) {
             $this->discoverOrganization($connection);
 
@@ -153,7 +159,7 @@ class ZohoAdminService
             }
         }
 
-        throw new RuntimeException('Не удалось определить ID организации Zoho. Укажите ZOHO_ORG_ID в .env (Zoho Admin Console → Organization → Org ID).');
+        throw new RuntimeException('Не удалось определить ID организации Zoho. Укажите ZOHO_ORG_ID в .env (Zoho Mail Admin Console → Dashboard → Org ID) и выполните php artisan config:cache.');
     }
 
     private function discoverOrganization(ZohoConnection $connection): void
