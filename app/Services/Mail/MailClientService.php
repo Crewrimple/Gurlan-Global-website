@@ -251,7 +251,7 @@ class MailClientService
 
             if ($path !== null) {
                 try {
-                    $folder = $this->client()->getFolderByPath($path);
+                    $folder = $this->client()->getFolderByPath($path, true);
 
                     if ($folder instanceof Folder) {
                         return $folder;
@@ -517,7 +517,7 @@ class MailClientService
         $target = $this->folder($targetKey);
         $targetPath = (string) $target->path;
 
-        $this->eachMessage($folderKey, $uids, fn (Message $message) => $message->move($targetPath, true));
+        $this->eachMessage($folderKey, $uids, fn (Message $message) => $message->move($targetPath, true, true));
     }
 
     /**
