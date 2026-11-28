@@ -62,6 +62,7 @@ return [
     'save_draft' => 'Save draft',
     'discard' => 'Close',
     'message_sent' => 'Message sent.',
+    'view_sent' => 'View',
     'draft_saved' => 'Draft saved.',
     'moved' => 'Messages moved.',
     'deleted' => 'Messages deleted.',

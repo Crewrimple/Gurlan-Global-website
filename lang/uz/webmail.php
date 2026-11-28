@@ -62,6 +62,7 @@ return [
     'save_draft' => 'Qoralamaga',
     'discard' => 'Yopish',
     'message_sent' => 'Xat yuborildi.',
+    'view_sent' => 'Ko‘rish',
     'draft_saved' => 'Qoralama saqlandi.',
     'moved' => 'Xatlar ko‘chirildi.',
     'deleted' => 'Xatlar o‘chirildi.',
