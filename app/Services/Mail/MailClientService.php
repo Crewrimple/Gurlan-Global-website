@@ -573,27 +573,92 @@ class MailClientService
     {
         $addresses = [];
 
-        if ($attribute === null) {
-            return $addresses;
-        }
+        foreach ($this->attributeValues($attribute) as $address) {
+            if (is_object($address)) {
+                $mail = (string) ($address->mail ?? '');
 
-        foreach ((is_iterable($attribute) ? $attribute : [$attribute]) as $address) {
-            if (is_object($address) && isset($address->mail)) {
+                if ($mail === '' && isset($address->mailbox, $address->host)) {
+                    $mail = $address->mailbox.'@'.$address->host;
+                }
+
+                if ($mail === '' && isset($address->full)) {
+                    $mail = (string) $address->full;
+                }
+
                 $addresses[] = [
-                    'name' => trim((string) ($address->personal ?? '')),
-                    'email' => strtolower(trim((string) $address->mail)),
+                    'name' => $this->decodeHeader((string) ($address->personal ?? '')),
+                    'email' => strtolower(trim($mail, " 	<>")),
+                ];
+            } elseif (is_array($address)) {
+                $addresses[] = [
+                    'name' => $this->decodeHeader((string) ($address['personal'] ?? $address['name'] ?? '')),
+                    'email' => strtolower(trim((string) ($address['mail'] ?? $address['email'] ?? ''), " 	<>")),
                 ];
             } elseif (is_string($address) && str_contains($address, '@')) {
-                $addresses[] = ['name' => '', 'email' => strtolower(trim($address))];
+                if (preg_match('/^\s*(.*?)\s*<([^>]+)>\s*$/', $address, $parts)) {
+                    $addresses[] = ['name' => $this->decodeHeader(trim($parts[1], " \"'")), 'email' => strtolower(trim($parts[2]))];
+                } else {
+                    $addresses[] = ['name' => '', 'email' => strtolower(trim($address))];
+                }
             }
         }
 
-        return array_values(array_filter($addresses, fn (array $address) => $address['email'] !== ''));
+        return array_values(array_filter($addresses, fn (array $address) => str_contains($address['email'], '@')));
+    }
+
+    /**
+     * Unwrap a php-imap Attribute (or plain value) into a flat list of values.
+     *
+     * @return list<mixed>
+     */
+    private function attributeValues(mixed $attribute): array
+    {
+        if ($attribute === null) {
+            return [];
+        }
+
+        if (is_object($attribute) && method_exists($attribute, 'all')) {
+            $values = $attribute->all();
+
+            return is_array($values) ? array_values($values) : [];
+        }
+
+        if (is_object($attribute) && method_exists($attribute, 'toArray')) {
+            $values = $attribute->toArray();
+
+            return is_array($values) ? array_values($values) : [];
+        }
+
+        if (is_iterable($attribute)) {
+            return array_values(is_array($attribute) ? $attribute : iterator_to_array($attribute, false));
+        }
+
+        return [$attribute];
+    }
+
+    /**
+     * Decode RFC 2047 encoded words ("=?UTF-8?B?...?=") that slipped through undecoded.
+     */
+    private function decodeHeader(string $value): string
+    {
+        $value = trim($value);
+
+        if ($value === '' || ! str_contains($value, '=?')) {
+            return $value;
+        }
+
+        $decoded = @iconv_mime_decode($value, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
+
+        if ($decoded === false || $decoded === '') {
+            $decoded = mb_decode_mimeheader($value);
+        }
+
+        return trim($decoded !== '' ? $decoded : $value);
     }
 
     private function subject(Message $message): string
     {
-        $subject = trim((string) $message->getSubject());
+        $subject = $this->decodeHeader(implode(' ', array_map('strval', $this->attributeValues($message->getSubject()))));
 
         return $subject !== '' ? $subject : '(без темы)';
     }
