@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Mail;
 
 use App\Http\Controllers\Controller;
-use Closure;
 use App\Services\Mail\HtmlMailSanitizer;
 use App\Services\Mail\MailboxSession;
 use App\Services\Mail\MailClientService;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
