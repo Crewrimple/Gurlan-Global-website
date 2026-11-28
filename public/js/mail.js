@@ -26,6 +26,8 @@
         composeOpen: false,
         attachments: [],
         pollTimer: null,
+        cache: new Map(),
+        prefetching: new Set(),
     };
 
     const el = {
@@ -146,9 +148,9 @@
 
     // ── Folders ──────────────────────────────────────────────────────────
 
-    async function loadFolders(quiet) {
+    async function loadFolders(quiet, fresh) {
         try {
-            const data = await api('/folders');
+            const data = await api('/folders' + (fresh ? '?fresh=1' : ''));
             state.folders = data.folders || [];
             if (!currentFolder() && state.folders.length) state.folder = state.folders[0].key;
             renderFolders();
@@ -183,11 +185,12 @@
 
     // ── Message list ─────────────────────────────────────────────────────
 
-    async function loadMessages(quiet) {
+    async function loadMessages(quiet, fresh) {
         const token = ++state.loadingList;
         if (!quiet) el.messages.innerHTML = '<div class="wm-skeleton-list"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>';
 
         const params = new URLSearchParams({ page: state.page, q: state.q, filter: state.filter });
+        if (fresh) { params.set('fresh', '1'); state.cache.clear(); }
 
         try {
             const data = await api('/folders/' + encodeURIComponent(state.folder) + '/messages?' + params.toString());
@@ -267,27 +270,56 @@
 
     // ── Reader ───────────────────────────────────────────────────────────
 
+    function cacheKey(uid, allowImages) {
+        return state.folder + ':' + uid + ':' + (allowImages === false ? 0 : 1);
+    }
+
+    async function prefetchMessage(uid) {
+        const key = cacheKey(uid);
+        if (state.cache.has(key) || state.prefetching.has(key)) return;
+        state.prefetching.add(key);
+        try {
+            const data = await api('/folders/' + encodeURIComponent(state.folder) + '/messages/' + uid + '?peek=1');
+            state.cache.set(key, data.message);
+        } catch (error) { /* prefetch is best-effort */ } finally {
+            state.prefetching.delete(key);
+        }
+    }
+
     async function openMessage(uid, allowImages) {
         state.openUid = uid;
         $$('.wm-row').forEach((row) => row.classList.toggle('is-open', Number(row.dataset.uid) === uid));
         el.root.classList.add('is-reading');
         el.readEmpty.hidden = true;
         el.message.hidden = false;
-        el.message.innerHTML = '<div class="wm-skeleton-message"><i></i><i></i><i></i></div>';
+
+        const key = cacheKey(uid, allowImages);
+        const cached = state.cache.get(key);
+        const row = state.messages.find((item) => item.uid === uid);
+
+        if (cached) {
+            state.message = cached;
+            renderMessage(cached);
+        } else {
+            el.message.innerHTML = '<div class="wm-skeleton-message"><i></i><i></i><i></i></div>';
+        }
 
         try {
-            const data = await api('/folders/' + encodeURIComponent(state.folder) + '/messages/' + uid + (allowImages ? '?images=1' : ''));
+            const data = await api('/folders/' + encodeURIComponent(state.folder) + '/messages/' + uid + (allowImages === false ? '?images=0' : ''));
+            state.cache.set(key, data.message);
             if (state.openUid !== uid) return;
-            state.message = data.message;
-            renderMessage(data.message);
-            if (!data.message.seen) return;
-            const row = state.messages.find((item) => item.uid === uid);
-            if (row && !row.seen) {
+            if (!cached) {
+                state.message = data.message;
+                renderMessage(data.message);
+            } else {
+                state.message = data.message;
+            }
+            if (row && !row.seen && data.message.seen) {
                 patchRow(uid, { seen: true });
                 bumpUnread(-1);
             }
         } catch (error) {
-            el.message.innerHTML = `<div class="wm-empty"><span>!</span><h3>${escapeHtml(error.message)}</h3></div>`;
+            if (!cached) el.message.innerHTML = `<div class="wm-empty"><span>!</span><h3>${escapeHtml(error.message)}</h3></div>`;
         }
     }
 
@@ -386,6 +418,7 @@
         try {
             await api('/folders/' + encodeURIComponent(state.folder) + '/flags', { method: 'POST', json: Object.assign({ uids }, changes) });
             uids.forEach((uid) => {
+                state.cache.delete(cacheKey(uid));
                 const before = state.messages.find((item) => item.uid === uid);
                 if (before && 'seen' in changes && before.seen !== changes.seen) bumpUnread(changes.seen ? -1 : 1);
                 patchRow(uid, changes);
@@ -427,6 +460,7 @@
     }
 
     function afterRemoval(uids) {
+        state.cache.clear();
         state.selected.clear();
         if (state.openUid && uids.includes(state.openUid)) closeReader();
         setTimeout(() => { loadMessages(true); loadFolders(true); }, 260);
@@ -531,7 +565,7 @@
             toast(data.message || t.message_sent, 'ok');
             if (el.composeForm.reply_uid.value) patchRow(Number(el.composeForm.reply_uid.value), { answered: true });
             closeCompose();
-            if (state.folder === 'sent') setTimeout(() => loadMessages(true), 1200);
+            if (state.folder === 'sent') setTimeout(() => loadMessages(true, true), 1200);
         } catch (error) {
             toast(error.message, 'error');
         } finally {
@@ -545,7 +579,7 @@
             const data = await api('/draft', { method: 'POST', body: composeFormData() });
             toast(data.message || t.draft_saved, 'ok');
             closeCompose();
-            if (state.folder === 'drafts') setTimeout(() => loadMessages(true), 800);
+            if (state.folder === 'drafts') setTimeout(() => loadMessages(true, true), 800);
         } catch (error) {
             toast(error.message, 'error');
         }
@@ -606,7 +640,7 @@
             case 'compose-minimize': el.compose.classList.toggle('is-min'); el.composeBackdrop.hidden = el.compose.classList.contains('is-min'); break;
             case 'toggle-cc': $$('[data-cc-row]').forEach((cc) => { cc.hidden = !cc.hidden; }); break;
             case 'save-draft': saveDraft(); break;
-            case 'refresh': loadMessages(); loadFolders(true); break;
+            case 'refresh': loadMessages(false, true); loadFolders(true, true); break;
             case 'toggle-side': el.root.classList.contains('is-side-open') ? closeSide() : openSide(); break;
             case 'back': closeReader(); break;
             case 'reply': if (state.message) openCompose('reply', state.message); break;
@@ -617,6 +651,14 @@
             case 'delete': if (state.message) deleteMessages([state.message.uid]); break;
             case 'show-images': if (state.message) openMessage(state.message.uid, true); break;
         }
+    });
+
+    let hoverTimer = null;
+    el.messages.addEventListener('mouseover', (event) => {
+        const row = event.target.closest('.wm-row');
+        if (!row) return;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => prefetchMessage(Number(row.dataset.uid)), 120);
     });
 
     document.addEventListener('change', (event) => {
@@ -695,12 +737,11 @@
     // ── Boot ─────────────────────────────────────────────────────────────
 
     (async function boot() {
-        await loadFolders();
-        await loadMessages();
+        await Promise.all([loadFolders(), loadMessages()]);
         state.pollTimer = setInterval(() => {
             if (document.hidden || state.selected.size || state.page !== 1) return;
-            loadFolders(true);
-            if (!state.q && !state.filter) loadMessages(true);
+            loadFolders(true, true);
+            if (!state.q && !state.filter) loadMessages(true, true);
         }, 90000);
     })();
 })();

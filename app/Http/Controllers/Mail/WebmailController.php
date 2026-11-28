@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Mail;
 
 use App\Http\Controllers\Controller;
+use Closure;
 use App\Services\Mail\HtmlMailSanitizer;
 use App\Services\Mail\MailboxSession;
 use App\Services\Mail\MailClientService;
@@ -10,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
@@ -35,9 +37,13 @@ class WebmailController extends Controller
         ]);
     }
 
-    public function folders(): JsonResponse
+    public function folders(Request $request): JsonResponse
     {
-        return $this->guard(fn (MailClientService $client) => ['folders' => $client->folders()]);
+        if ($request->boolean('fresh')) {
+            $this->bumpVersion();
+        }
+
+        return $this->guard(fn (MailClientService $client) => $this->cached('folders', 90, fn () => ['folders' => $client->folders()]));
     }
 
     public function messages(Request $request, string $folder): JsonResponse
@@ -48,18 +54,39 @@ class WebmailController extends Controller
             'filter' => ['nullable', Rule::in(['', 'unread', 'flagged'])],
         ]);
 
-        return $this->guard(fn (MailClientService $client) => $client->messages(
-            $folder,
-            (int) ($validated['page'] ?? 1),
-            30,
-            (string) ($validated['q'] ?? ''),
-            (string) ($validated['filter'] ?? ''),
+        $page = (int) ($validated['page'] ?? 1);
+        $search = (string) ($validated['q'] ?? '');
+        $filter = (string) ($validated['filter'] ?? '');
+
+        if ($request->boolean('fresh')) {
+            $this->bumpVersion();
+        }
+
+        return $this->guard(fn (MailClientService $client) => $this->cached(
+            'list:'.sha1($folder.'|'.$page.'|'.$search.'|'.$filter),
+            $search === '' ? 60 : 20,
+            fn () => $client->messages($folder, $page, 30, $search, $filter),
         ));
     }
 
     public function show(Request $request, string $folder, int $uid): JsonResponse
     {
-        return $this->guard(fn (MailClientService $client) => ['message' => $client->message($folder, $uid, $request->boolean('images'))]);
+        $images = $request->boolean('images', true);
+        $peek = $request->boolean('peek');
+
+        return $this->guard(function (MailClientService $client) use ($folder, $uid, $images, $peek): array {
+            $suffix = 'msg:'.sha1($folder.'|'.$uid.'|'.(int) $images);
+            $message = $this->cached($suffix, 900, fn () => $client->message($folder, $uid, $images, false));
+
+            if (! $peek && empty($message['seen'])) {
+                $client->setSeen($folder, [$uid], true);
+                $message['seen'] = true;
+                $this->bumpVersion();
+                Cache::put($this->cacheKey($suffix), $message, now()->addMinutes(15));
+            }
+
+            return ['message' => $message];
+        });
     }
 
     public function attachment(string $folder, int $uid, int $index): Response|RedirectResponse
@@ -102,6 +129,7 @@ class WebmailController extends Controller
             }
 
             $client->send($draft + ['attachments' => $attachments], $this->session->credentials()['name']);
+            $this->bumpVersion();
 
             if (filled($draft['in_reply_to']) && filled($draft['reply_folder']) && $draft['reply_uid']) {
                 try {
@@ -121,6 +149,7 @@ class WebmailController extends Controller
 
         return $this->guard(function (MailClientService $client) use ($draft): array {
             $client->saveDraft($draft, $this->session->credentials()['name']);
+            $this->bumpVersion();
 
             return ['saved' => true, 'message' => __('webmail.draft_saved')];
         });
@@ -144,6 +173,8 @@ class WebmailController extends Controller
                 $client->setFlagged($folder, $validated['uids'], (bool) $validated['flagged']);
             }
 
+            $this->bumpVersion();
+
             return ['updated' => count($validated['uids'])];
         });
     }
@@ -158,6 +189,7 @@ class WebmailController extends Controller
 
         return $this->guard(function (MailClientService $client) use ($validated, $folder): array {
             $client->move($folder, $validated['uids'], $validated['target']);
+            $this->bumpVersion();
 
             return ['moved' => count($validated['uids']), 'message' => __('webmail.moved')];
         });
@@ -172,6 +204,7 @@ class WebmailController extends Controller
 
         return $this->guard(function (MailClientService $client) use ($validated, $folder): array {
             $client->delete($folder, $validated['uids']);
+            $this->bumpVersion();
 
             return ['deleted' => count($validated['uids']), 'message' => __('webmail.deleted')];
         });
@@ -221,6 +254,47 @@ class WebmailController extends Controller
             'reply_folder' => $validated['reply_folder'] ?? null,
             'reply_uid' => isset($validated['reply_uid']) ? (int) $validated['reply_uid'] : null,
         ];
+    }
+
+    /**
+     * Short-lived per-mailbox cache so navigating around does not reopen IMAP for every click.
+     * Every mutation bumps the version, which invalidates all cached entries at once.
+     *
+     * @template T of array
+     *
+     * @param  Closure(): T  $producer
+     * @return T
+     */
+    private function cached(string $suffix, int $seconds, Closure $producer): array
+    {
+        $key = $this->cacheKey($suffix);
+        $hit = Cache::get($key);
+
+        if (is_array($hit)) {
+            return $hit;
+        }
+
+        $value = $producer();
+        Cache::put($key, $value, now()->addSeconds($seconds));
+
+        return $value;
+    }
+
+    private function cacheKey(string $suffix): string
+    {
+        $email = (string) $this->session->email();
+
+        return 'webmail:'.sha1($email).':v'.$this->version().':'.$suffix;
+    }
+
+    private function version(): int
+    {
+        return (int) Cache::get('webmail:'.sha1((string) $this->session->email()).':version', 1);
+    }
+
+    private function bumpVersion(): void
+    {
+        Cache::put('webmail:'.sha1((string) $this->session->email()).':version', $this->version() + 1, now()->addDay());
     }
 
     /**

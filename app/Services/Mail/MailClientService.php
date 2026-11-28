@@ -3,6 +3,7 @@
 namespace App\Services\Mail;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\Mailer\Mailer;
@@ -139,6 +140,16 @@ class MailClientService
             ], $this->folderCounts($folder));
         }
 
+        $map = [];
+
+        foreach ($summaries as $summary) {
+            if ($summary['system'] && ! isset($map[$summary['key']])) {
+                $map[$summary['key']] = $summary['path'];
+            }
+        }
+
+        Cache::put($this->cacheKey('paths'), $map, now()->addMinutes(30));
+
         $order = array_flip(array_keys(self::SYSTEM_FOLDERS));
 
         usort($summaries, function (array $a, array $b) use ($order): int {
@@ -210,26 +221,55 @@ class MailClientService
     {
         $keyOrPath = self::decodeKey($keyOrPath);
         $wanted = strtolower($keyOrPath);
+        $map = Cache::get($this->cacheKey('paths'));
+
+        if (is_array($map)) {
+            $path = $map[$wanted] ?? (in_array($keyOrPath, $map, true) ? $keyOrPath : null);
+
+            if ($path !== null) {
+                try {
+                    $folder = $this->client()->getFolderByPath($path);
+
+                    if ($folder instanceof Folder) {
+                        return $folder;
+                    }
+                } catch (Throwable) {
+                    // Fall through to a full listing below.
+                }
+            }
+        }
+
         $fallback = null;
+        $map = [];
 
         foreach ($this->client()->getFolders(false) as $folder) {
             /** @var Folder $folder */
             $path = (string) $folder->path;
+            $systemKey = $this->systemKey($path, (string) $folder->name);
+
+            if ($systemKey !== null && ! isset($map[$systemKey])) {
+                $map[$systemKey] = $path;
+            }
 
             if ($path === $keyOrPath) {
-                return $folder;
-            }
-
-            if ($this->systemKey($path, (string) $folder->name) === $wanted) {
-                $fallback ??= $folder;
+                $fallback = $folder;
+            } elseif ($fallback === null && $systemKey === $wanted) {
+                $fallback = $folder;
             }
         }
+
+        Cache::put($this->cacheKey('paths'), $map, now()->addMinutes(30));
 
         if ($fallback !== null) {
             return $fallback;
         }
 
         throw new RuntimeException("Папка «{$keyOrPath}» не найдена.");
+    }
+
+    private function cacheKey(string $suffix): string
+    {
+        return 'webmail:'.sha1($this->email).':'.$suffix;
     }
 
     // ── Listing ────────────────────────────────────────────────────────────
@@ -298,7 +338,7 @@ class MailClientService
     /**
      * @return array<string, mixed>
      */
-    public function message(string $folderKey, int $uid, bool $allowRemoteImages = false, bool $markSeen = true): array
+    public function message(string $folderKey, int $uid, bool $allowRemoteImages = true, bool $markSeen = true): array
     {
         $folder = $this->folder($folderKey);
         $message = $folder->messages()->leaveUnread()->getMessageByUid($uid);
