@@ -62,11 +62,82 @@ class WebmailController extends Controller
             $this->bumpVersion();
         }
 
-        return $this->guard(fn (MailClientService $client) => $this->cached(
-            'list:'.sha1($folder.'|'.$page.'|'.$search.'|'.$filter),
-            $search === '' ? 60 : 20,
-            fn () => $client->messages($folder, $page, 30, $search, $filter),
-        ));
+        return $this->guard(function (MailClientService $client) use ($folder, $page, $search, $filter): array {
+            $list = $this->cached(
+                'list:'.sha1($folder.'|'.$page.'|'.$search.'|'.$filter),
+                $search === '' ? 60 : 20,
+                fn () => $client->messages($folder, $page, 30, $search, $filter),
+            );
+
+            $this->warmMessages($folder, array_column($list['messages'] ?? [], 'uid'));
+
+            return $list;
+        });
+    }
+
+    /**
+     * Everything the client needs to paint the first screen, fetched over a single IMAP session.
+     */
+    public function bootstrap(Request $request): JsonResponse
+    {
+        $folder = (string) $request->query('folder', 'inbox');
+
+        if ($request->boolean('fresh')) {
+            $this->bumpVersion();
+        }
+
+        return $this->guard(function (MailClientService $client) use ($folder): array {
+            $folders = $this->cached('folders', 90, fn () => ['folders' => $client->folders()]);
+            $list = $this->cached('list:'.sha1($folder.'|1||'), 60, fn () => $client->messages($folder, 1, 30, '', ''));
+
+            $this->warmMessages($folder, array_column($list['messages'] ?? [], 'uid'));
+
+            return $folders + ['list' => $list];
+        });
+    }
+
+    /**
+     * After the response is sent, fetch the first few message bodies of the page in one IMAP
+     * round trip so that opening them is instant.
+     *
+     * @param  list<int>  $uids
+     */
+    private function warmMessages(string $folder, array $uids, int $limit = 8): void
+    {
+        $credentials = $this->session->credentials();
+
+        if ($credentials === null) {
+            return;
+        }
+
+        $missing = [];
+
+        foreach (array_slice($uids, 0, $limit) as $uid) {
+            if (! is_array(Cache::get($this->cacheKey('msg:'.sha1($folder.'|'.$uid.'|1'))))) {
+                $missing[] = (int) $uid;
+            }
+        }
+
+        if ($missing === []) {
+            return;
+        }
+
+        $version = $this->version();
+        $email = $credentials['email'];
+
+        app()->terminating(function () use ($credentials, $folder, $missing, $version, $email): void {
+            $client = MailClientService::for($credentials['email'], $credentials['password']);
+
+            try {
+                foreach ($client->prefetchMessages($folder, $missing) as $uid => $message) {
+                    Cache::put('webmail:'.sha1($email).':v'.$version.':msg:'.sha1($folder.'|'.$uid.'|1'), $message, now()->addMinutes(15));
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            } finally {
+                $client->disconnect();
+            }
+        });
     }
 
     public function show(Request $request, string $folder, int $uid): JsonResponse
@@ -79,10 +150,23 @@ class WebmailController extends Controller
             $message = $this->cached($suffix, 900, fn () => $client->message($folder, $uid, $images, false));
 
             if (! $peek && empty($message['seen'])) {
-                $client->setSeen($folder, [$uid], true);
                 $message['seen'] = true;
                 $this->bumpVersion();
                 Cache::put($this->cacheKey($suffix), $message, now()->addMinutes(15));
+
+                $credentials = $this->session->credentials();
+
+                app()->terminating(function () use ($credentials, $folder, $uid): void {
+                    $client = MailClientService::for($credentials['email'], $credentials['password']);
+
+                    try {
+                        $client->setSeen($folder, [$uid], true);
+                    } catch (Throwable $exception) {
+                        report($exception);
+                    } finally {
+                        $client->disconnect();
+                    }
+                });
             }
 
             return ['message' => $message];

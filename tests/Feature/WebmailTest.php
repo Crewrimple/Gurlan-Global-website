@@ -17,6 +17,7 @@ function fakeMailClient(array $expectations = []): MockInterface
 {
     $mock = Mockery::mock(MailClientService::class);
     $mock->shouldReceive('disconnect')->zeroOrMoreTimes();
+    $mock->shouldReceive('prefetchMessages')->zeroOrMoreTimes()->andReturn([]);
 
     foreach ($expectations as $method => $result) {
         $expectation = $mock->shouldReceive($method);
@@ -87,6 +88,20 @@ it('serves folders and messages from the mailbox as json', function () {
     $this->getJson(route('webmail.api.folders'))->assertOk()->assertJsonPath('folders.0.unread', 1);
     $this->getJson(route('webmail.api.messages', ['folder' => 'inbox', 'page' => 2, 'q' => 'invoice', 'filter' => 'unread']))->assertOk()->assertJsonPath('page', 2);
     $this->getJson(route('webmail.api.message', ['folder' => 'inbox', 'uid' => 42, 'images' => 1]))->assertOk()->assertJsonPath('message.has_remote_images', false);
+});
+
+it('bootstraps folders and the first page together and warms the message cache', function () {
+    signInToWebmail();
+    $client = fakeMailClient([
+        'folders' => [['key' => 'inbox', 'path' => 'INBOX', 'name' => 'INBOX', 'system' => true, 'total' => 2, 'unread' => 0]],
+        'messages' => ['messages' => [['uid' => 11, 'seen' => true], ['uid' => 12, 'seen' => true]], 'total' => 2, 'page' => 1, 'per_page' => 30, 'pages' => 1],
+    ]);
+    $client->shouldReceive('prefetchMessages')->once()->with('inbox', [11, 12])->andReturn([11 => ['uid' => 11, 'subject' => 'Warm', 'seen' => true, 'html' => '']]);
+
+    $this->getJson(route('webmail.api.bootstrap', ['folder' => 'inbox']))->assertOk()->assertJsonPath('folders.0.key', 'inbox')->assertJsonPath('list.total', 2);
+
+    $client->shouldNotReceive('message');
+    $this->getJson(route('webmail.api.message', ['folder' => 'inbox', 'uid' => 11]))->assertOk()->assertJsonPath('message.subject', 'Warm');
 });
 
 it('caches mailbox reads and marks a peeked message as seen only when it is opened', function () {

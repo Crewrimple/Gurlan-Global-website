@@ -60,6 +60,7 @@ Route::prefix('mail')->name('webmail.')->middleware(['secure-admin', 'webmail-lo
             ->whereNumber('uid')->whereNumber('index')->name('attachment');
 
         Route::prefix('api')->name('api.')->group(function (): void {
+            Route::get('/bootstrap', [WebmailController::class, 'bootstrap'])->name('bootstrap');
             Route::get('/folders', [WebmailController::class, 'folders'])->name('folders');
             Route::get('/folders/{folder}/messages', [WebmailController::class, 'messages'])->name('messages');
             Route::get('/folders/{folder}/messages/{uid}', [WebmailController::class, 'show'])->whereNumber('uid')->name('message');
