@@ -30,13 +30,26 @@ use Webklex\PHPIMAP\Message;
 class MailClientService
 {
     public const SYSTEM_FOLDERS = [
-        'inbox' => ['inbox'],
-        'sent' => ['sent', 'sent items', 'sent mail', 'sent messages'],
-        'drafts' => ['drafts', 'draft'],
-        'spam' => ['spam', 'junk', 'junk e-mail', 'junk email'],
-        'trash' => ['trash', 'deleted', 'deleted items', 'deleted messages', 'bin'],
-        'archive' => ['archive', 'archived'],
-        'templates' => ['templates'],
+        'inbox' => ['inbox', 'входящие', 'kiruvchi'],
+        'sent' => ['sent', 'sent items', 'sent mail', 'sent messages', 'отправленные', 'отправленное', 'yuborilgan', 'yuborilganlar'],
+        'drafts' => ['drafts', 'draft', 'черновики', 'qoralamalar'],
+        'spam' => ['spam', 'junk', 'junk e-mail', 'junk email', 'спам', 'нежелательная почта'],
+        'trash' => ['trash', 'deleted', 'deleted items', 'deleted messages', 'bin', 'корзина', 'удаленные', 'удалённые', 'savat', "o'chirilgan"],
+        'archive' => ['archive', 'archived', 'архив', 'arxiv'],
+        'templates' => ['templates', 'шаблоны', 'shablonlar'],
+    ];
+
+    /**
+     * RFC 6154 SPECIAL-USE attributes reported by the server, which beat any name matching.
+     */
+    private const SPECIAL_USE = [
+        '\\inbox' => 'inbox',
+        '\\sent' => 'sent',
+        '\\drafts' => 'drafts',
+        '\\junk' => 'spam',
+        '\\trash' => 'trash',
+        '\\archive' => 'archive',
+        '\\templates' => 'templates',
     ];
 
     private ?Client $client = null;
@@ -130,7 +143,7 @@ class MailClientService
             /** @var Folder $folder */
             $path = (string) $folder->path;
             $name = (string) ($folder->name ?: $path);
-            $systemKey = $this->systemKey($path, $name);
+            $systemKey = $this->systemKey($path, $name, $folder);
 
             $summaries[] = array_merge([
                 'key' => $systemKey ?? self::encodePath($path),
@@ -199,9 +212,19 @@ class MailClientService
         }
     }
 
-    private function systemKey(string $path, string $name): ?string
+    private function systemKey(string $path, string $name, ?Folder $folder = null): ?string
     {
-        $candidates = array_unique(array_map('strtolower', [$path, $name, (string) Str::afterLast($path, '/'), (string) Str::afterLast($path, '.')]));
+        if ($folder !== null) {
+            foreach ((array) ($folder->attributes ?? []) as $attribute) {
+                $attribute = strtolower(trim((string) $attribute));
+
+                if (isset(self::SPECIAL_USE[$attribute])) {
+                    return self::SPECIAL_USE[$attribute];
+                }
+            }
+        }
+
+        $candidates = array_unique(array_map(fn (string $value) => mb_strtolower(trim($value)), [$path, $name, (string) Str::afterLast($path, '/'), (string) Str::afterLast($path, '.')]));
 
         foreach (self::SYSTEM_FOLDERS as $key => $aliases) {
             foreach ($candidates as $candidate) {
@@ -245,7 +268,7 @@ class MailClientService
         foreach ($this->client()->getFolders(false) as $folder) {
             /** @var Folder $folder */
             $path = (string) $folder->path;
-            $systemKey = $this->systemKey($path, (string) $folder->name);
+            $systemKey = $this->systemKey($path, (string) $folder->name, $folder);
 
             if ($systemKey !== null && ! isset($map[$systemKey])) {
                 $map[$systemKey] = $path;
@@ -475,7 +498,7 @@ class MailClientService
     public function delete(string $folderKey, array $uids): void
     {
         $source = $this->folder($folderKey);
-        $sourceKey = $this->systemKey((string) $source->path, (string) $source->name);
+        $sourceKey = $this->systemKey((string) $source->path, (string) $source->name, $source);
 
         if (in_array($sourceKey, ['trash', 'spam'], true)) {
             $this->eachMessage($folderKey, $uids, fn (Message $message) => $message->delete(true));
