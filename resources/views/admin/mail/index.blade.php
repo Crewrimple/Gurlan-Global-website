@@ -6,13 +6,17 @@
         <div>
             <p class="admin-kicker">Корпоративная почта · {{ '@'.$domain }}</p>
             <h1 class="text-3xl font-semibold">Почтовые ящики</h1>
-            <p class="admin-page-description">Ящики хранятся в Zoho Mail. Здесь вы создаёте и управляете ими, а сотрудники читают и отправляют письма на странице <a href="{{ route('webmail.login') }}" target="_blank" rel="noopener">{{ route('webmail.login') }}</a>.</p>
+            <p class="admin-page-description">Ящики хранятся в Zoho Mail. Здесь вы создаёте и управляете ими, а сотрудники читают и отправляют письма на странице <a href="{{ route('webmail.login') }}" target="_blank" rel="noopener">{{ route('webmail.login') }}</a>. Для входа на сайте у ящика должен быть включён IMAP (новым ящикам включается автоматически).</p>
         </div>
         <div class="admin-card-actions">
             @if ($connection)
                 <form class="admin-action-form" method="POST" action="{{ route('admin.mail.sync') }}">
                     @csrf
                     <button class="admin-action-button" type="submit">⟳ Синхронизировать</button>
+                </form>
+                <form class="admin-action-form" method="POST" action="{{ route('admin.mail.imap-all') }}" title="Zoho выключает IMAP по умолчанию. Без IMAP ящик не сможет войти в почту на сайте.">
+                    @csrf
+                    <button class="admin-action-button" type="submit">IMAP для всех</button>
                 </form>
                 <a class="admin-action-button is-primary" href="{{ route('admin.mail.create') }}">+ Новый ящик</a>
             @endif
@@ -85,6 +89,11 @@
                 </details>
 
                 <div class="admin-card-actions">
+                    <form class="admin-action-form" method="POST" action="{{ route('admin.mail.imap', $mailbox) }}">
+                        @csrf
+                        @method('PATCH')
+                        <button class="admin-action-button" type="submit" title="Нужно для входа в почту на сайте">Включить IMAP</button>
+                    </form>
                     <form class="admin-action-form" method="POST" action="{{ route('admin.mail.status', $mailbox) }}">
                         @csrf
                         @method('PATCH')

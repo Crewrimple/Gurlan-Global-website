@@ -39,6 +39,8 @@ Route::prefix('admin')->name('admin.')->middleware(['secure-admin', 'auth', 'adm
     Route::get('/mail/create', [MailboxController::class, 'create'])->name('mail.create');
     Route::post('/mail', [MailboxController::class, 'store'])->name('mail.store');
     Route::post('/mail/sync', [MailboxController::class, 'sync'])->name('mail.sync');
+    Route::post('/mail/imap', [MailboxController::class, 'enableImapForAll'])->name('mail.imap-all');
+    Route::patch('/mail/{mailbox}/imap', [MailboxController::class, 'enableImap'])->name('mail.imap');
     Route::post('/mail/zoho/connect', [MailboxController::class, 'connect'])->name('mail.zoho.connect');
     Route::get('/mail/zoho/callback', [MailboxController::class, 'callback'])->name('mail.zoho.callback');
     Route::delete('/mail/zoho', [MailboxController::class, 'disconnect'])->name('mail.zoho.disconnect');

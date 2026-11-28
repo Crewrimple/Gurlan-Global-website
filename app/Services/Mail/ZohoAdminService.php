@@ -253,7 +253,7 @@ class ZohoAdminService
 
         $data = $this->dataOrFail($response, 'создать почтовый ящик');
 
-        return Mailbox::query()->updateOrCreate(
+        $mailbox = Mailbox::query()->updateOrCreate(
             ['email' => strtolower($attributes['email'])],
             [
                 'display_name' => $attributes['display_name'],
@@ -268,6 +268,29 @@ class ZohoAdminService
                 'created_by' => $createdBy,
             ],
         );
+
+        try {
+            $this->setImapEnabled($mailbox, true);
+        } catch (RuntimeException) {
+            // IMAP can still be switched on later from the mailbox card.
+        }
+
+        return $mailbox;
+    }
+
+    /**
+     * Zoho creates accounts with IMAP switched off; the site mail client needs it on.
+     */
+    public function setImapEnabled(Mailbox $mailbox, bool $enabled): void
+    {
+        $response = $this->client()
+            ->put("/api/organization/{$this->orgId()}/accounts/{$mailbox->zoho_account_id}", [
+                'mode' => 'updateIMAPStatus',
+                'zuid' => $mailbox->zoho_zuid,
+                'imapAccessEnabled' => $enabled,
+            ]);
+
+        $this->dataOrFail($response, $enabled ? 'включить IMAP' : 'отключить IMAP');
     }
 
     public function resetPassword(Mailbox $mailbox, string $password): void
