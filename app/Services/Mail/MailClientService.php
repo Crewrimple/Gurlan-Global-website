@@ -138,12 +138,14 @@ class MailClientService
     public function folders(): array
     {
         $summaries = [];
+        $delimiter = null;
 
         foreach ($this->client()->getFolders(false) as $folder) {
             /** @var Folder $folder */
             $path = (string) $folder->path;
             $name = (string) ($folder->name ?: $path);
             $systemKey = $this->systemKey($path, $name, $folder);
+            $delimiter ??= (string) $folder->delimiter;
 
             $summaries[] = array_merge([
                 'key' => $systemKey ?? self::encodePath($path),
@@ -153,7 +155,7 @@ class MailClientService
             ], $this->folderCounts($folder));
         }
 
-        $map = [];
+        $map = ['_delimiter' => $delimiter ?? '/'];
 
         foreach ($summaries as $summary) {
             if ($summary['system'] && ! isset($map[$summary['key']])) {
@@ -161,7 +163,7 @@ class MailClientService
             }
         }
 
-        Cache::put($this->cacheKey('paths'), $map, now()->addMinutes(30));
+        Cache::put($this->cacheKey('paths'), $map, now()->addHours(12));
 
         $order = array_flip(array_keys(self::SYSTEM_FOLDERS));
 
@@ -246,19 +248,11 @@ class MailClientService
         $wanted = strtolower($keyOrPath);
         $map = Cache::get($this->cacheKey('paths'));
 
-        if (is_array($map)) {
+        if (is_array($map) && isset($map['_delimiter'])) {
             $path = $map[$wanted] ?? (in_array($keyOrPath, $map, true) ? $keyOrPath : null);
 
             if ($path !== null) {
-                try {
-                    $folder = $this->client()->getFolderByPath($path, true);
-
-                    if ($folder instanceof Folder) {
-                        return $folder;
-                    }
-                } catch (Throwable) {
-                    // Fall through to a full listing below.
-                }
+                return new Folder($this->client(), $path, (string) $map['_delimiter'], []);
             }
         }
 
@@ -269,6 +263,7 @@ class MailClientService
             /** @var Folder $folder */
             $path = (string) $folder->path;
             $systemKey = $this->systemKey($path, (string) $folder->name, $folder);
+            $map['_delimiter'] ??= (string) $folder->delimiter;
 
             if ($systemKey !== null && ! isset($map[$systemKey])) {
                 $map[$systemKey] = $path;
@@ -281,7 +276,7 @@ class MailClientService
             }
         }
 
-        Cache::put($this->cacheKey('paths'), $map, now()->addMinutes(30));
+        Cache::put($this->cacheKey('paths'), $map, now()->addHours(12));
 
         if ($fallback !== null) {
             return $fallback;
@@ -370,17 +365,62 @@ class MailClientService
             throw new RuntimeException('Письмо не найдено.');
         }
 
-        $flags = $this->flags($message);
+        $described = $this->describeMessage($message, $folderKey, $allowRemoteImages);
 
-        if ($markSeen && ! in_array('seen', $flags, true)) {
+        if ($markSeen && ! $described['seen']) {
             try {
                 $message->setFlag('Seen');
-                $flags[] = 'seen';
+                $described['seen'] = true;
             } catch (Throwable) {
                 // Read-only folders (e.g. some virtual folders) ignore flag changes.
             }
         }
 
+        return $described;
+    }
+
+    /**
+     * Fetch several full messages in one round trip (used to warm the cache right after a list loads).
+     *
+     * @param  list<int>  $uids
+     * @return array<int, array<string, mixed>> keyed by uid
+     */
+    public function prefetchMessages(string $folderKey, array $uids, bool $allowRemoteImages = true): array
+    {
+        $uids = array_values(array_unique(array_map('intval', $uids)));
+
+        if ($uids === []) {
+            return [];
+        }
+
+        $messages = $this->folder($folderKey)->messages()
+            ->leaveUnread()
+            ->setFetchBody(true)
+            ->setFetchFlags(true)
+            ->whereUidIn($uids)
+            ->get();
+
+        $result = [];
+
+        foreach ($messages as $message) {
+            /** @var Message $message */
+            try {
+                $described = $this->describeMessage($message, $folderKey, $allowRemoteImages);
+                $result[$described['uid']] = $described;
+            } catch (Throwable) {
+                // A single malformed message must not break the warm-up.
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function describeMessage(Message $message, string $folderKey, bool $allowRemoteImages): array
+    {
+        $flags = $this->flags($message);
         $attachments = [];
         $inline = [];
 
@@ -497,8 +537,12 @@ class MailClientService
      */
     public function delete(string $folderKey, array $uids): void
     {
-        $source = $this->folder($folderKey);
-        $sourceKey = $this->systemKey((string) $source->path, (string) $source->name, $source);
+        $sourceKey = in_array($folderKey, ['trash', 'spam'], true) ? $folderKey : null;
+
+        if ($sourceKey === null) {
+            $source = $this->folder($folderKey);
+            $sourceKey = $this->systemKey((string) $source->path, (string) $source->name, $source);
+        }
 
         if (in_array($sourceKey, ['trash', 'spam'], true)) {
             $this->eachMessage($folderKey, $uids, fn (Message $message) => $message->delete(true));

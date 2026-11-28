@@ -215,6 +215,14 @@
 
     // ── Message list ─────────────────────────────────────────────────────
 
+    function applyList(data) {
+        state.messages = data.messages || [];
+        state.total = data.total || 0;
+        state.pages = data.pages || 1;
+        state.page = data.page || 1;
+        renderMessages();
+    }
+
     async function loadMessages(quiet, fresh) {
         const token = ++state.loadingList;
         if (!quiet) el.messages.innerHTML = '<div class="wm-skeleton-list"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>';
@@ -225,11 +233,26 @@
         try {
             const data = await api('/folders/' + encodeURIComponent(state.folder) + '/messages?' + params.toString());
             if (token !== state.loadingList) return;
-            state.messages = data.messages || [];
-            state.total = data.total || 0;
-            state.pages = data.pages || 1;
-            state.page = data.page || 1;
-            renderMessages();
+            applyList(data);
+        } catch (error) {
+            if (token !== state.loadingList) return;
+            el.messages.innerHTML = `<div class="wm-empty"><span>!</span><h3>${escapeHtml(error.message)}</h3></div>`;
+        }
+    }
+
+    /** Folders + first page over one server round trip. */
+    async function loadBootstrap(quiet, fresh) {
+        const token = ++state.loadingList;
+        if (!quiet) el.messages.innerHTML = '<div class="wm-skeleton-list"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+        if (fresh) state.cache.clear();
+
+        try {
+            const data = await api('/bootstrap?folder=' + encodeURIComponent(state.folder) + (fresh ? '&fresh=1' : ''));
+            state.folders = data.folders || [];
+            if (!currentFolder() && state.folders.length) state.folder = state.folders[0].key;
+            renderFolders();
+            if (token !== state.loadingList) return;
+            applyList(data.list || {});
         } catch (error) {
             if (token !== state.loadingList) return;
             el.messages.innerHTML = `<div class="wm-empty"><span>!</span><h3>${escapeHtml(error.message)}</h3></div>`;
@@ -671,7 +694,7 @@
             case 'compose-minimize': el.compose.classList.toggle('is-min'); el.composeBackdrop.hidden = el.compose.classList.contains('is-min'); break;
             case 'toggle-cc': $$('[data-cc-row]').forEach((cc) => { cc.hidden = !cc.hidden; }); break;
             case 'save-draft': saveDraft(); break;
-            case 'refresh': loadMessages(false, true); loadFolders(true, true); break;
+            case 'refresh': if (state.page === 1 && !state.q && !state.filter) { loadBootstrap(false, true); } else { loadMessages(false, true); loadFolders(true, true); } break;
             case 'toggle-side': el.root.classList.contains('is-side-open') ? closeSide() : openSide(); break;
             case 'back': closeReader(); break;
             case 'reply': if (state.message) openCompose('reply', state.message); break;
@@ -768,11 +791,10 @@
     // ── Boot ─────────────────────────────────────────────────────────────
 
     (async function boot() {
-        await Promise.all([loadFolders(), loadMessages()]);
+        await loadBootstrap();
         state.pollTimer = setInterval(() => {
             if (document.hidden || state.selected.size || state.page !== 1) return;
-            loadFolders(true, true);
-            if (!state.q && !state.filter) loadMessages(true, true);
+            if (!state.q && !state.filter) loadBootstrap(true, true); else loadFolders(true, true);
         }, 90000);
     })();
 })();
