@@ -48,6 +48,13 @@ return [
         'org_id' => env('ZOHO_ORG_ID'),
     ],
 
+    'captcha' => [
+        'provider' => env('CAPTCHA_PROVIDER', 'turnstile'),
+        'site_key' => env('CAPTCHA_SITE_KEY'),
+        'secret' => env('CAPTCHA_SECRET'),
+        'min_score' => (float) env('CAPTCHA_MIN_SCORE', 0.5),
+    ],
+
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'model' => env('OPENAI_MODEL', 'gpt-4.1-mini'),

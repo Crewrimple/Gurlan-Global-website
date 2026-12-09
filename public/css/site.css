@@ -2872,6 +2872,16 @@ textarea:focus-visible {
     font-size: 20px;
 }
 
+.captcha-widget {
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+}
+
+.captcha-widget iframe {
+    border-radius: 12px;
+}
+
 .form-message {
     margin: 0;
     font-size: 13px;
