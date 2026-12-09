@@ -317,6 +317,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelector('[data-captcha-refresh]')?.addEventListener('click', refreshCaptcha);
 
+    const captchaWidget = contactForm?.querySelector('[data-captcha-widget]');
+
+    if (contactForm && captchaWidget) {
+        contactForm.addEventListener('submit', (event) => {
+            const token = contactForm.querySelector(`[name="${captchaWidget.dataset.captchaField}"]`);
+            const errorMessage = contactForm.querySelector('[data-form-error]');
+
+            if (token && token.value.trim() !== '') {
+                return;
+            }
+
+            event.preventDefault();
+
+            if (errorMessage) {
+                errorMessage.textContent = document.documentElement.lang === 'en'
+                    ? 'Please confirm that you are not a robot.'
+                    : (document.documentElement.lang === 'uz'
+                        ? 'Robot emasligingizni tasdiqlang.'
+                        : 'Подтвердите, что вы не робот.');
+                errorMessage.hidden = false;
+            }
+
+            captchaWidget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    }
+
     if (contactForm && captchaQuestion && captchaInput) {
         refreshCaptcha();
 

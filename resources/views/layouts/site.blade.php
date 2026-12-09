@@ -26,6 +26,7 @@
     <link rel="icon" type="image/png" href="{{ $site->media('logo') }}">
     <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
     <script defer src="{{ asset('js/site.js') }}"></script>
+    @stack('head-scripts')
 </head>
 <body>
     <div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
