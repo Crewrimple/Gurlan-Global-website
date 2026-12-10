@@ -85,7 +85,7 @@ Route::post('/{locale}/assistant', AssistantController::class)
     ->middleware('throttle:12,1')
     ->name('site.assistant.store');
 
-Route::get('/captcha.png', CaptchaController::class)
+Route::get('/contact-captcha', CaptchaController::class)
     ->middleware('throttle:60,1')
     ->name('site.captcha');
 
