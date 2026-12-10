@@ -48,7 +48,7 @@
             <div class="header-actions">
                 <a class="catalog-link" href="{{ $uzumStoreUrl }}" target="_blank" rel="noopener noreferrer" aria-label="{{ $uzumStoreLabel }}">
                     <span>{{ $uzumStoreLabel }}</span>
-                    <b>↗</b>
+                    <b><x-arrow /></b>
                 </a>
                 <a class="header-contact" href="{{ $contactUrl }}">{{ $site->text($locale, 'common', 'contact_cta') }}</a>
                 <a class="mail-icon" href="{{ route('webmail.login', ['lang' => $locale]) }}" title="{{ $english ? 'Corporate mail' : ($uzbek ? 'Korporativ pochta' : 'Корпоративная почта') }}" aria-label="{{ $english ? 'Corporate mail' : ($uzbek ? 'Korporativ pochta' : 'Корпоративная почта') }}">
@@ -76,10 +76,10 @@
             @foreach ($navigation as $item)
                 <a href="{{ route('site.page', ['locale' => $locale, 'page' => $item['page']]) }}" @if ($page === $item['page']) aria-current="page" @endif>{{ $item['title'] }}</a>
             @endforeach
-            <a class="uzum-nav-link" href="{{ $uzumStoreUrl }}" target="_blank" rel="noopener noreferrer">{{ $uzumStoreLabel }} <span aria-hidden="true">↗</span></a>
+            <a class="uzum-nav-link" href="{{ $uzumStoreUrl }}" target="_blank" rel="noopener noreferrer">{{ $uzumStoreLabel }} <span aria-hidden="true"><x-arrow /></span></a>
         </nav>
-        <a class="mobile-menu-contact" href="{{ $contactUrl }}">{{ $english ? 'Contact us' : ($uzbek ? 'Biz bilan bog‘laning' : 'Связаться с нами') }} ↗</a>
-        <a class="mobile-menu-contact mobile-menu-mail" href="{{ route('webmail.login', ['lang' => $locale]) }}">{{ $english ? 'Corporate mail' : ($uzbek ? 'Korporativ pochta' : 'Корпоративная почта') }} ✉</a>
+        <a class="mobile-menu-contact" href="{{ $contactUrl }}">{{ $english ? 'Contact us' : ($uzbek ? 'Biz bilan bog‘laning' : 'Связаться с нами') }} <x-arrow /></a>
+        <a class="mobile-menu-contact mobile-menu-mail" href="{{ route('webmail.login', ['lang' => $locale]) }}">{{ $english ? 'Corporate mail' : ($uzbek ? 'Korporativ pochta' : 'Корпоративная почта') }} <svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></a>
         <div class="mobile-menu-languages">
             <a href="{{ route('site.page', ['locale' => 'en', 'page' => $page === 'home' ? null : $page]) }}" lang="en" @if ($english) aria-current="page" @endif>en</a>
             <a href="{{ route('site.page', ['locale' => 'ru', 'page' => $page === 'home' ? null : $page]) }}" lang="ru" @if ($locale === 'ru') aria-current="page" @endif>ru</a>
@@ -197,8 +197,8 @@
                 <div>
                     <h2>{{ $site->text($locale, 'common', 'partner_heading') }}</h2>
                     <div class="partner-cta-actions">
-                        <a href="{{ $contactUrl }}">{{ $english ? 'Contact us' : ($uzbek ? 'Biz bilan bog‘laning' : 'Связаться с нами') }} <span>↗</span></a>
-                        <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'Location' : ($uzbek ? 'Manzil' : 'Локация') }} <span>↗</span></a>
+                        <a href="{{ $contactUrl }}">{{ $english ? 'Contact us' : ($uzbek ? 'Biz bilan bog‘laning' : 'Связаться с нами') }} <span><x-arrow /></span></a>
+                        <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'Location' : ($uzbek ? 'Manzil' : 'Локация') }} <span><x-arrow /></span></a>
                     </div>
                 </div>
                 <a class="partner-phone" href="tel:{{ $site->setting('phone') }}">
@@ -229,15 +229,15 @@
             <div class="footer-column footer-address">
                 <h2>{{ $english ? 'Address' : ($uzbek ? 'Manzil' : 'Адрес') }}</h2>
                 <p>{{ $site->setting('address_'.$locale) }}</p>
-                <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'View on map' : ($uzbek ? 'Xaritada ko‘rish' : 'Посмотреть на карте') }} ↗</a>
+                <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'View on map' : ($uzbek ? 'Xaritada ko‘rish' : 'Посмотреть на карте') }} <x-arrow /></a>
             </div>
         </div>
         <div class="footer-bottom">
-            <a class="footer-catalog" href="{{ route('site.page', ['locale' => $locale, 'page' => 'products']) }}">{{ $english ? 'Product range' : ($uzbek ? 'Mahsulotlar assortimenti' : 'Ассортимент продукции') }} <span>↗</span></a>
+            <a class="footer-catalog" href="{{ route('site.page', ['locale' => $locale, 'page' => 'products']) }}">{{ $english ? 'Product range' : ($uzbek ? 'Mahsulotlar assortimenti' : 'Ассортимент продукции') }} <span><x-arrow /></span></a>
             <div class="footer-copyright">
                 {{ $site->text($locale, 'common', 'copyright') }}
             </div>
-            <a href="{{ $contactUrl }}">{{ $english ? 'Order products' : ($uzbek ? 'Mahsulotlarga buyurtma berish' : 'Заказать продукцию') }} ↗</a>
+            <a href="{{ $contactUrl }}">{{ $english ? 'Order products' : ($uzbek ? 'Mahsulotlarga buyurtma berish' : 'Заказать продукцию') }} <x-arrow /></a>
         </div>
     </footer>
 </body>

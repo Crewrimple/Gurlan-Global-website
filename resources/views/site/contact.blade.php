@@ -64,7 +64,7 @@
                         </div>
                         <a class="map-route" href="{{ $site->setting('map_directions') }}" target="_blank" rel="noopener noreferrer">
                             <img src="{{ asset('gurlan-assets/map-route-qr.png') }}" alt="" width="80" height="80">
-                            {{ $english ? 'GET DIRECTIONS' : ($uzbek ? 'YO‘NALISHNI KO‘RISH' : 'ПРОЛОЖИТЬ МАРШРУТ') }} ↗
+                            {{ $english ? 'GET DIRECTIONS' : ($uzbek ? 'YO‘NALISHNI KO‘RISH' : 'ПРОЛОЖИТЬ МАРШРУТ') }} <x-arrow />
                         </a>
                     </div>
                 </div>
@@ -81,7 +81,7 @@
                     <div class="contact-form-card">
                         <div class="contact-form-card-header">
                             <span>{{ $english ? '01 / REQUEST AN OFFER' : ($uzbek ? '01 / TAKLIF SO‘RASH' : '01 / ЗАПРОСИТЬ ПРЕДЛОЖЕНИЕ') }}</span>
-                            <span class="contact-form-card-mark" aria-hidden="true">↗</span>
+                            <span class="contact-form-card-mark" aria-hidden="true"><x-arrow /></span>
                         </div>
 
                         @if ($errors->any())
@@ -130,7 +130,7 @@
                                 </span>
                             </label>
                             <div class="contact-submit-row">
-                                <button class="submit-button" type="submit">{{ $english ? 'Send request' : ($uzbek ? 'So‘rov yuborish' : 'Отправить запрос') }} <span>↗</span></button>
+                                <button class="submit-button" type="submit">{{ $english ? 'Send request' : ($uzbek ? 'So‘rov yuborish' : 'Отправить запрос') }} <span><x-arrow /></span></button>
                                 <div class="captcha-control" data-captcha>
                                     <button class="captcha-image" type="button" data-captcha-refresh title="{{ $english ? 'Show another picture' : ($uzbek ? 'Boshqa rasm' : 'Другая картинка') }}">
                                         <img src="{{ route('site.captcha') }}" width="190" height="62" alt="{{ $english ? 'Captcha' : ($uzbek ? 'Tekshiruv rasmi' : 'Проверочная картинка') }}" data-captcha-image decoding="async">
@@ -154,7 +154,7 @@
                                 <h3>{{ $english ? 'Explore our products' : ($uzbek ? 'Mahsulotlarimiz bilan tanishing' : 'Ассортимент продукции') }}</h3>
                                 <p>{{ $english ? 'Browse our collections and choose a direction for your order.' : ($uzbek ? 'Mahsulotlarimizni ko‘rib chiqing va buyurtmangiz uchun yo‘nalishni tanlang.' : 'Посмотрите ассортимент и выберите направление будущего заказа.') }}</p>
                             </div>
-                            <span class="contact-aside-action">{{ $english ? 'View product range' : ($uzbek ? 'Assortimentni ko‘rish' : 'Смотреть ассортимент') }} <b>↗</b></span>
+                            <span class="contact-aside-action">{{ $english ? 'View product range' : ($uzbek ? 'Assortimentni ko‘rish' : 'Смотреть ассортимент') }} <b><x-arrow /></b></span>
                         </a>
                         <article class="contact-aside-card">
                             <span class="contact-aside-kicker">{{ $english ? '02 / QUICK CONTACT' : ($uzbek ? '02 / TEZKOR ALOQA' : '02 / БЫСТРЫЙ КОНТАКТ') }}</span>
@@ -163,8 +163,8 @@
                                 <p>{{ $english ? 'Choose the messenger that works best for you.' : ($uzbek ? 'O‘zingizga qulay messenjer orqali yozing — mahsulotlar va hamkorlik haqidagi savollaringizga javob beramiz.' : 'Напишите в удобный мессенджер — ответим на вопросы о продукции и сотрудничестве.') }}</p>
                             </div>
                             <div class="contact-aside-links">
-                                <a href="https://t.me/ggt_inc" target="_blank" rel="noopener noreferrer">Telegram ↗</a>
-                                <a href="{{ $site->setting('whatsapp') }}" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
+                                <a href="https://t.me/ggt_inc" target="_blank" rel="noopener noreferrer">Telegram <x-arrow /></a>
+                                <a href="{{ $site->setting('whatsapp') }}" target="_blank" rel="noopener noreferrer">WhatsApp <x-arrow /></a>
                             </div>
                         </article>
                         <article class="contact-aside-card">

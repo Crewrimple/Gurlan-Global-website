@@ -2,6 +2,7 @@
 
 use App\Models\ContentBlock;
 use App\Models\MediaAsset;
+use App\Models\ProductionFacility;
 
 it('redirects the root URL to the default language', function () {
     $response = $this->get('/');
@@ -230,6 +231,29 @@ it('renders production facility photos without numbered badges', function () {
         ->assertDontSee('<span>03</span>', false)
         ->assertDontSee('<span>04</span>', false);
 });
+
+it('opens production facility details with photos and no separate workshops section', function () {
+    $facilityId = ProductionFacility::orderBy('sort_order')->firstOrFail()->id;
+    $response = $this->get(route('site.page', ['locale' => 'ru', 'page' => 'production']));
+
+    $response->assertOk()
+        ->assertSee('data-facility-open="facility-'.$facilityId.'"', false)
+        ->assertSee('id="facility-'.$facilityId.'"', false)
+        ->assertSee('gurlan-assets/production/production_s5/DSC04386.jpg')
+        ->assertSee('Производство пряжи KD и OE')
+        ->assertDontSee('workshops-section', false)
+        ->assertDontSee('workshop-card', false);
+});
+
+it('does not offer the dyeing category on the product page', function (string $locale, string $label) {
+    $this->get(route('site.page', ['locale' => $locale, 'page' => 'products']))
+        ->assertOk()
+        ->assertDontSee('>'.$label.'</button>', false);
+})->with([
+    'Russian' => ['ru', 'Краска'],
+    'English' => ['en', 'Dyeing'],
+    'Uzbek' => ['uz', 'Bo‘yash'],
+]);
 
 it('uses optimized images for the home, about and production pages', function () {
     $this->get('/ru')

@@ -34,7 +34,7 @@
                             <details class="news-card-details">
                                 <summary>
                                     {{ $locale === 'en' ? 'Read more' : ($locale === 'uz' ? 'Batafsil o‘qish' : 'Читать полностью') }}
-                                    <span aria-hidden="true">↗</span>
+                                    <span aria-hidden="true"><x-arrow /></span>
                                 </summary>
                                 <div>{!! nl2br(e($post->localized($locale, 'body'))) !!}</div>
                             </details>

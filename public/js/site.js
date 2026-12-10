@@ -66,7 +66,6 @@ document.addEventListener('DOMContentLoaded', () => {
         '.capacity-card',
         '.certification-layout > *',
         '.certificate-card',
-        '.workshop-card',
         '.catalog-heading',
         '.catalog-tabs',
         '.catalog-item',
@@ -228,7 +227,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         videoOpenButton.addEventListener('click', () => {
-            videoFrame.src = videoOpenButton.dataset.videoSrc || 'about:blank';
+            const videoUrl = new URL(videoOpenButton.dataset.videoSrc || 'about:blank', window.location.href);
+
+            if (videoUrl.protocol.startsWith('http') && !videoUrl.searchParams.has('playsinline')) {
+                videoUrl.searchParams.set('playsinline', '1');
+            }
+
+            videoFrame.src = videoUrl.href;
             videoDialog.showModal();
         });
 
@@ -268,6 +273,42 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    document.querySelectorAll('[data-facility-open]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            document.getElementById(trigger.dataset.facilityOpen)?.showModal();
+        });
+    });
+
+    const closeFacilityDialog = (dialog) => {
+        if (!dialog.open || dialog.classList.contains('is-closing')) {
+            return;
+        }
+
+        if (prefersReducedMotion) {
+            dialog.close();
+            return;
+        }
+
+        dialog.classList.add('is-closing');
+        window.setTimeout(() => {
+            dialog.classList.remove('is-closing');
+            dialog.close();
+        }, 260);
+    };
+
+    document.querySelectorAll('.facility-dialog').forEach((dialog) => {
+        dialog.querySelector('[data-facility-close]')?.addEventListener('click', () => closeFacilityDialog(dialog));
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                closeFacilityDialog(dialog);
+            }
+        });
+        dialog.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            closeFacilityDialog(dialog);
+        });
+    });
+
     const imageViewer = document.querySelector('[data-image-viewer]');
     const viewerImage = document.querySelector('[data-image-viewer-image]');
 
@@ -301,6 +342,49 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const contactForm = document.querySelector('[data-contact-form]');
+
+    const supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    if (!supportsHover) {
+        document.addEventListener('touchstart', () => {}, { passive: true });
+    }
+
+    if (!supportsHover && !prefersReducedMotion && 'IntersectionObserver' in window) {
+        const touchEffectSelector = [
+            '.indicator-card',
+            '.advantage-item',
+            '.value-item',
+            '.activity-card',
+            '.capacity-card',
+            '.capacity-feature',
+            '.certificate-card',
+            '.team-card',
+            '.facility-card',
+            '.product-tile',
+            '.news-card',
+            '.catalog-item',
+            '.exhibition-photo',
+            '.contact-methods article',
+            '.contact-aside-card',
+            '.partner-phone',
+        ].join(',');
+        const touchEffectObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => entry.target.classList.toggle('is-touch-active', entry.isIntersecting));
+        }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+
+        document.querySelectorAll(touchEffectSelector).forEach((element) => touchEffectObserver.observe(element));
+    }
+    const contactNotice = document.querySelector('.contact-success-top')
+        || document.querySelector('.contact-form-card .form-error');
+
+    if (contactNotice) {
+        window.requestAnimationFrame(() => {
+            contactNotice.scrollIntoView({
+                behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                block: contactNotice.classList.contains('contact-success-top') ? 'start' : 'center',
+            });
+        });
+    }
     const captchaImage = contactForm?.querySelector('[data-captcha-image]');
     const captchaInput = contactForm?.querySelector('[name="captcha"]');
 
@@ -456,7 +540,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const actionLink = document.createElement('a');
                 actionLink.href = action.url;
                 actionLink.textContent = action.label;
-                actionLink.append(' ↗');
+                actionLink.append(' ');
+                actionLink.insertAdjacentHTML('beforeend', '<svg class="arrow-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 18 18 6M8 6h10v10"/></svg>');
                 actionList.append(actionLink);
             });
 

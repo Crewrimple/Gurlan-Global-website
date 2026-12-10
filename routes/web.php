@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\MailboxController;
 use App\Http\Controllers\Admin\MediaAssetController;
 use App\Http\Controllers\Admin\NewsPostController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductionFacilityController;
 use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\AnalyticsConsentController;
@@ -27,6 +28,7 @@ Route::prefix('admin')->name('admin.')->middleware(['secure-admin', 'auth', 'adm
     Route::get('/content', [ContentBlockController::class, 'index'])->name('content.index');
     Route::put('/content', [ContentBlockController::class, 'update'])->name('content.update');
     Route::resource('products', ProductController::class)->except('show');
+    Route::resource('production', ProductionFacilityController::class)->except('show');
     Route::resource('news', NewsPostController::class)->except('show');
     Route::resource('team', TeamMemberController::class)->except('show');
     Route::resource('media', MediaAssetController::class)->only(['index', 'update']);

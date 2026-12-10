@@ -3,6 +3,7 @@
 use App\Models\ContentBlock;
 use App\Models\NewsPost;
 use App\Models\Product;
+use App\Models\ProductionFacility;
 use App\Models\User;
 use App\Services\Security\ImageCaptcha;
 use Illuminate\Http\UploadedFile;
@@ -24,6 +25,9 @@ it('renders every admin section for an administrator', function () {
         route('admin.content.index'),
         route('admin.products.index'),
         route('admin.products.create'),
+        route('admin.production.index'),
+        route('admin.production.create'),
+        route('admin.production.edit', ProductionFacility::firstOrFail()),
         route('admin.news.index'),
         route('admin.news.create'),
         route('admin.team.index'),
@@ -163,6 +167,74 @@ it('uploads and stores a product for an administrator', function () {
     $product = Product::where('name_ru', 'Новый материал')->firstOrFail();
     Storage::disk('public')->assertExists($product->image_path);
     $this->assertDatabaseHas('products', ['name_en' => 'New material', 'is_active' => true]);
+});
+
+it('manages production facilities and shows them in the public details window', function () {
+    Storage::fake('public');
+    $admin = User::factory()->create(['is_admin' => true]);
+    $fields = [
+        'name_ru' => 'Упаковочный цех', 'name_en' => 'Packing workshop', 'name_uz' => 'Qadoqlash sexi',
+        'summary_ru' => 'Упаковка готовой продукции', 'summary_en' => 'Packing finished goods', 'summary_uz' => 'Qadoqlash',
+        'details_ru' => "Первый пункт\n\nВторой пункт", 'details_en' => 'One', 'details_uz' => 'Bir',
+        'sort_order' => 50, 'is_active' => 1,
+    ];
+
+    $this->actingAs($admin)
+        ->post(route('admin.production.store'), $fields + ['image' => UploadedFile::fake()->image('tiny.jpg', 200, 150)])
+        ->assertSessionHasErrors('image');
+
+    $this->assertDatabaseMissing('production_facilities', ['name_en' => 'Packing workshop']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.production.store'), $fields + [
+            'image' => UploadedFile::fake()->image('cover.jpg', 1200, 800),
+            'gallery' => [UploadedFile::fake()->image('extra.jpg', 1200, 800)],
+        ])
+        ->assertRedirect(route('admin.production.index'));
+
+    $facility = ProductionFacility::where('name_en', 'Packing workshop')->firstOrFail();
+    expect($facility->photoPaths())->toHaveCount(2)->and($facility->detailLines('ru'))->toBe(['Первый пункт', 'Второй пункт']);
+    expect(ProductionFacility::where('name_ru', 'Швейное производство')->firstOrFail()->detailLines('ru'))->toContain('Производство готовых изделий полного цикла');
+
+    $this->get(route('site.page', ['locale' => 'ru', 'page' => 'production']))
+        ->assertSee('Упаковочный цех')
+        ->assertSee('Второй пункт');
+
+    $originalCover = $facility->image_path;
+    $originalExtra = $facility->gallery_paths[0];
+
+    $this->actingAs($admin)
+        ->put(route('admin.production.update', $facility), array_merge($fields, ['cover' => 1]))
+        ->assertRedirect(route('admin.production.index'));
+
+    expect($facility->fresh()->image_path)->toBe($originalExtra)->and($facility->fresh()->gallery_paths)->toBe([$originalCover]);
+
+    $this->actingAs($admin)
+        ->put(route('admin.production.update', $facility), array_merge($fields, [
+            'replace' => [0 => UploadedFile::fake()->image('new.jpg', 1200, 800)],
+        ]))
+        ->assertRedirect(route('admin.production.index'));
+
+    $facility->refresh();
+    expect($facility->image_path)->not->toBe($originalExtra)->and($facility->photoPaths())->toHaveCount(2);
+    Storage::disk('public')->assertMissing($originalExtra);
+
+    $this->actingAs($admin)
+        ->put(route('admin.production.update', $facility), array_merge($fields, ['is_active' => 0, 'remove' => [1]]))
+        ->assertRedirect(route('admin.production.index'));
+
+    expect($facility->fresh()->photoPaths())->toHaveCount(1);
+    $this->get(route('site.page', ['locale' => 'ru', 'page' => 'production']))->assertDontSee('Упаковочный цех');
+
+    $this->actingAs($admin)
+        ->from(route('admin.production.edit', $facility))
+        ->put(route('admin.production.update', $facility), array_merge($fields, ['remove' => [0]]))
+        ->assertSessionHasErrors('gallery');
+
+    expect($facility->fresh()->photoPaths())->toHaveCount(1);
+
+    $this->actingAs($admin)->delete(route('admin.production.destroy', $facility))->assertRedirect(route('admin.production.index'));
+    $this->assertModelMissing($facility);
 });
 
 it('stores a valid public contact request in the admin inbox', function () {

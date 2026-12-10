@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ContactMessage;
 use App\Models\NewsPost;
 use App\Models\Product;
+use App\Models\ProductionFacility;
 use App\Models\TeamMember;
 use App\Rules\ImageCaptchaAnswer;
 use App\Services\Security\ImageCaptcha;
@@ -31,6 +32,10 @@ class SiteController extends Controller
 
         if ($page === 'products') {
             $data['cmsProducts'] = Product::active()->orderBy('sort_order')->orderBy('id')->get();
+        }
+
+        if ($page === 'production') {
+            $data['cmsFacilities'] = ProductionFacility::active()->orderBy('sort_order')->orderBy('id')->get();
         }
 
         if ($page === 'news') {

@@ -97,7 +97,7 @@
         <div class="home-hero-copy">
             <h1>{{ $site->text($locale, 'home', 'hero_title') }}</h1>
             <button class="hero-video-button" type="button" data-video-open data-video-src="{{ $site->media('home_video') }}" aria-haspopup="dialog" aria-controls="home-video-dialog">
-                <span class="play-icon" aria-hidden="true">▶</span>
+                <span class="play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
                 <span>{{ $english ? 'Watch video' : ($uzbek ? 'Videoni ko‘rish' : 'Посмотреть видео') }}</span>
             </button>
         </div>
@@ -170,7 +170,7 @@
                     </article>
                 @endforeach
             </div>
-            <a class="text-button" href="{{ route('site.page', ['locale' => $locale, 'page' => 'products']) }}">{{ $english ? 'View product range' : ($uzbek ? 'Assortimentni ko‘rish' : 'Смотреть ассортимент') }} <span>↗</span></a>
+            <a class="text-button" href="{{ route('site.page', ['locale' => $locale, 'page' => 'products']) }}">{{ $english ? 'View product range' : ($uzbek ? 'Assortimentni ko‘rish' : 'Смотреть ассортимент') }} <span><x-arrow /></span></a>
         </div>
     </section>
 
@@ -196,7 +196,7 @@
             <p class="eyebrow">{{ $english ? 'WHY CHOOSE US' : ($uzbek ? 'NEGA BIZNI TANLASHADI' : 'ПОЧЕМУ ВЫБИРАЮТ НАС') }}</p>
             <h2>{{ $site->text($locale, 'home', 'why_heading') }}</h2>
             <p>{{ $site->text($locale, 'home', 'why_text') }}</p>
-            <a class="solid-button" href="{{ route('site.page', ['locale' => $locale, 'page' => 'contact']) }}">{{ $english ? 'Contact us' : ($uzbek ? 'Biz bilan bog‘laning' : 'Связаться с нами') }} <span>↗</span></a>
+            <a class="solid-button" href="{{ route('site.page', ['locale' => $locale, 'page' => 'contact']) }}">{{ $english ? 'Contact us' : ($uzbek ? 'Biz bilan bog‘laning' : 'Связаться с нами') }} <span><x-arrow /></span></a>
         </div>
         <div class="why-image">
             <img src="{{ $site->media('home_why') }}" alt="" loading="lazy">

@@ -146,7 +146,7 @@
             <p class="eyebrow">{{ $english ? 'RESPONSIBLE PRODUCTION' : ($uzbek ? 'MAS’ULIYATLI ISHLAB CHIQARISH' : 'ОТВЕТСТВЕННОЕ ПРОИЗВОДСТВО') }}</p>
             <h2>{{ $site->text($locale, 'about', 'sustainability_heading') }}</h2>
             <p>{{ $english ? 'Vertical integration protects your business from raw-material shortages and price fluctuations. We guarantee transparent production and consistent quality, supported by OEKO-TEX and SEDEX standards.' : ($uzbek ? 'Vertikal integratsiya biznesingizni xomashyo tanqisligi va narxlar o‘zgarishidan himoya qiladi. OEKO-TEX va SEDEX standartlari bilan tasdiqlangan shaffof ishlab chiqarish va barqaror sifatni kafolatlaymiz.' : 'Вертикальная интеграция Gurlan Global Teks защищает ваш бизнес от дефицита сырья и скачков цен. Мы гарантируем прозрачность производства и стабильное качество, подтверждённое международными сертификатами OEKO-TEX и SEDEX.') }}</p>
-            <a href="{{ route('site.page', ['locale' => $locale, 'page' => 'production']) }}">{{ $english ? 'Learn more' : ($uzbek ? 'Batafsil' : 'Подробнее') }} <span>↗</span></a>
+            <a href="{{ route('site.page', ['locale' => $locale, 'page' => 'production']) }}">{{ $english ? 'Learn more' : ($uzbek ? 'Batafsil' : 'Подробнее') }} <span><x-arrow /></span></a>
         </div>
     </section>
 

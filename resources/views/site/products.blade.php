@@ -17,7 +17,6 @@
             <div class="catalog-tabs" role="tablist" aria-label="{{ $english ? 'Product categories' : ($uzbek ? 'Mahsulot toifalari' : 'Категории продукции') }}">
                 <button type="button" class="is-active" role="tab" aria-selected="true" data-product-category="women">{{ $english ? 'Women' : ($uzbek ? 'Ayollar' : 'Женская') }}</button>
                 <button type="button" role="tab" aria-selected="false" data-product-category="men">{{ $english ? 'Men' : ($uzbek ? 'Erkaklar' : 'Мужская') }}</button>
-                <button type="button" role="tab" aria-selected="false" disabled>{{ $english ? 'Dyeing' : ($uzbek ? 'Bo‘yash' : 'Краска') }}</button>
                 <button type="button" role="tab" aria-selected="false" data-product-category="fabric">{{ $english ? 'Fabric' : ($uzbek ? 'Mato' : 'Полотно') }}</button>
                 <button type="button" role="tab" aria-selected="false" disabled>{{ $english ? 'Yarn' : ($uzbek ? 'Ip-kalava' : 'Пряжа') }}</button>
             </div>
@@ -25,7 +24,7 @@
 
         <div class="catalog-store-action">
             <a class="solid-button catalog-store-button" href="{{ $uzumStoreUrl }}" target="_blank" rel="noopener noreferrer">
-                {{ $uzumShopLabel }} <span aria-hidden="true">↗</span>
+                {{ $uzumShopLabel }} <span aria-hidden="true"><x-arrow /></span>
             </a>
         </div>
 

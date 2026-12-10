@@ -6,29 +6,7 @@
     @php
         $english = $locale === 'en';
         $uzbek = $locale === 'uz';
-        $facilities = $uzbek
-            ? [
-                ['Yigiruv ishlab chiqarishi', 'Trützschler, Rieter, Zinser va Saurer uskunalarida ip-kalava ishlab chiqariladi.', 'production/production_s1/DSC04440.jpg'],
-                ['Trikotaj ishlab chiqarishi', 'Mayer, Orizio, Pilotelli va Vilike uskunalarida trikotaj matolar tayyorlanadi.', 'production/production_s1/DSC04323.jpg'],
-                ['Bo‘yash ishlab chiqarishi', 'Matolar Corino, Ferraro va Odesi texnologiyalari yordamida bo‘yaladi.', 'production/production_s1/kras.jpg'],
-                ['Tikuv ishlab chiqarishi', 'Juki, Kansai, Jack va Herbert Pavagon uskunalarida tayyor kiyimlar tikiladi.', 'production/production_s1/DSC04173.jpg'],
-                ['Trafaretli bosma ishlab chiqarishi', 'Matoga shablon orqali naqshlar tushiriladi, bu jarayonda Fabrobrand uskunalari qo‘llaniladi.', 'production/production_s5/screen-printing-workshop.png'],
-            ]
-            : ($english
-                ? [
-                ['Spinning Production', 'Yarn production using equipment from Trützschler, Rieter, Zinser and Saurer.', 'production/production_s1/DSC04440.jpg'],
-                ['Knitting Production', 'Knitted fabrics made on equipment by Mayer, Orizio, Pilotelli and Vilike.', 'production/production_s1/DSC04323.jpg'],
-                ['Dyeing Production', 'Fabric dyeing using technologies from Corino, Ferraro and Odesi.', 'production/production_s1/kras.jpg'],
-                ['Sewing Production', 'Finished garments made on equipment from Juki, Kansai, Jack and Herbert Pavagon.', 'production/production_s1/DSC04173.jpg'],
-                ['Screen Printing Production', 'Fabric designs are applied through screen printing using Fabrobrand equipment.', 'production/production_s5/screen-printing-workshop.png'],
-                ]
-                : [
-                ['Прядильное производство', 'Производство пряжи с использованием оборудования Trützschler, Rieter, Zinser и Saurer.', 'production/production_s1/DSC04440.jpg'],
-                ['Вязальное производство', 'Производство трикотажных полотен на оборудовании Mayer, Orizio, Pilotelli и Vilike.', 'production/production_s1/DSC04323.jpg'],
-                ['Красильное производство', 'Окрашивание тканей с применением технологий Corino, Ferraro и Odesi.', 'production/production_s1/kras.jpg'],
-                ['Швейное производство', 'Производство готовых изделий на оборудовании Juki, Kansai, Jack и Herbert Pavagon.', 'production/production_s1/DSC04173.jpg'],
-                ['Производство трафаретной печати', 'Трафаретное нанесение рисунков на ткань с использованием оборудования Fabrobrand.', 'production/production_s5/screen-printing-workshop.png'],
-                ]);
+        $moreLabel = $english ? 'Learn more' : ($uzbek ? 'Batafsil' : 'Подробнее');
         $capacities = $uzbek
             ? [
                 ['+', '4 000', 'tonna', 'ip-kalava', 'Ishlab chiqariladigan mahsulot turlari'],
@@ -49,32 +27,6 @@
                 ['+', '3 500', 'тонн', 'окрашенных тканей', 'SOFT ALLOYS: стандартный профиль по чертежам заказчика для строительства, мостостроения и транспорта'],
                 ['до', '9 000 000', '', 'готовых изделий', 'Для заказчиков Российской Федерации и зарубежных стран'],
                 ]);
-        $workshops = $uzbek
-            ? [
-                ['Yigiruv ishlab chiqarishi', ['KD va OE usullarida ip-kalava ishlab chiqarish', 'Yetakchi brendlarning zamonaviy uskunalari', 'Barqaror sifat va mahsulotning yuqori mustahkamligi'], 'production/production_s5/DSC04386.jpg'],
-                ['Trikotaj ishlab chiqarishi', ['Turli xil trikotaj matolar', 'Mayer, Orizio va Pilotelli texnologiyalari', 'Buyurtmachi talablariga moslashuvchan ishlab chiqarish'], 'production/production_s5/DSC04316.jpg'],
-                ['Bo‘yash ishlab chiqarishi', ['Sifat nazorati bilan matolarni bo‘yash', 'Corino, Ferraro va Odesi texnologiyalari', 'Rang mustahkamligi va ekologik jarayonlar'], 'production/production_s5/DSC01066-optimized.jpg'],
-                ['Bosma va tikuvchilik ishlab chiqarishi', ['Shablonli bosma va naqsh tushirish', 'To‘liq siklli tayyor kiyim ishlab chiqarish', 'Fabrobrand, Juki, Kansai va Jack uskunalari', 'Yiliga 9 million donagacha kiyim'], 'production/production_s5/DSC04263.jpg'],
-                ['Trafaretli bosma ishlab chiqarishi', ['Matoga shablon orqali naqsh tushirish', 'Oval va dumaloq bosma uskunalari', 'Rang va sifat nazorati'], 'production/production_s5/screen-printing-workshop.png'],
-                ['Ofis va maʼmuriy bino', ['Korxona boshqaruvi va loyiha bo‘limlari', 'Sifat nazorati va tashqi hamkorlik bilan ishlash', 'Zamonaviy hamda qulay ish muhiti'], 'production/production_s5/office-building.jpg'],
-            ]
-            : ($english
-                ? [
-                ['Spinning Production', ['KD and OE yarn production', 'Modern equipment from leading brands', 'Consistent quality and high product strength'], 'production/production_s5/DSC04386.jpg'],
-                ['Knitting Production', ['Different types of knitted fabrics', 'Mayer, Orizio and Pilotelli technologies', 'Flexible production to customer requirements'], 'production/production_s5/DSC04316.jpg'],
-                ['Dyeing Production', ['Fabric dyeing with quality control', 'Corino, Ferraro and Odesi technologies', 'Color fastness and eco-friendly processes'], 'production/production_s5/DSC01066-optimized.jpg'],
-                ['Printing and Garment Manufacturing', ['Screen printing and design application', 'Full-cycle garment production', 'Fabrobrand, Juki, Kansai and Jack equipment', 'Up to 9 million garments a year'], 'production/production_s5/DSC04263.jpg'],
-                ['Screen Printing Production', ['Screen-printed designs on fabric', 'Oval and rotary printing equipment', 'Colour and quality control'], 'production/production_s5/screen-printing-workshop.png'],
-                ['Office and Administration Building', ['Company management and project departments', 'Quality control and partner relations', 'Modern and comfortable working environment'], 'production/production_s5/office-building.jpg'],
-                ]
-                : [
-                ['Прядильное производство', ['Производство пряжи KD и OE', 'Современное оборудование ведущих брендов', 'Стабильное качество и высокая прочность продукции'], 'production/production_s5/DSC04386.jpg'],
-                ['Вязальное производство', ['Производство трикотажных полотен различных типов', 'Технологии Mayer, Orizio, Pilotelli', 'Гибкость под требования заказчика'], 'production/production_s5/DSC04316.jpg'],
-                ['Красильное производство', ['Окрашивание тканей с контролем качества', 'Технологии Corino, Ferraro, Odesi', 'Стойкость цвета и экологичные процессы'], 'production/production_s5/DSC01066-optimized.jpg'],
-                ['Печать и швейное производство', ['Трафаретная печать и нанесение принтов', 'Производство готовых изделий полного цикла', 'Оборудование Fabrobrand, Juki, Kansai, Jack', 'До 9 млн изделий в год'], 'production/production_s5/DSC04263.jpg'],
-                ['Производство трафаретной печати', ['Трафаретное нанесение рисунков на ткань', 'Овальные и ротационные печатные машины', 'Контроль цвета и качества печати'], 'production/production_s5/screen-printing-workshop.png'],
-                ['Офис и административный корпус', ['Управление компанией и проектные подразделения', 'Контроль качества и работа с партнёрами', 'Современная и комфортная рабочая среда'], 'production/production_s5/office-building.jpg'],
-                ]);
     @endphp
 
     <section class="page-hero image-hero production-hero">
@@ -88,19 +40,48 @@
             <div class="section-heading">
                 <h2>{{ $site->text($locale, 'production', 'complex_heading') }}</h2>
                 <p>{{ $site->text($locale, 'production', 'complex_intro') }}</p>
-                <a class="text-button" href="#workshops">{{ $english ? 'Our products' : ($uzbek ? 'Mahsulotlarimiz' : 'Наша продукция') }} <span>↘</span></a>
+                <a class="text-button" href="{{ route('site.page', ['locale' => $locale, 'page' => 'products']) }}">{{ $english ? 'Our products' : ($uzbek ? 'Mahsulotlarimiz' : 'Наша продукция') }} <span><x-arrow direction="se" /></span></a>
             </div>
             <div class="facility-grid">
-                @foreach ($facilities as $facility)
+                @foreach ($cmsFacilities as $facility)
+                    @php($name = $facility->localized($locale, 'name'))
                     <article class="facility-card">
-                        <img src="{{ asset('gurlan-assets/'.$facility[2]) }}" alt="{{ $facility[0] }}" loading="lazy">
+                        <img src="{{ $facility::publicUrl($facility->image_path) }}" alt="{{ $name }}" loading="lazy">
                         <div>
-                            <h3>{{ $facility[0] }}</h3>
-                            <p>{{ $facility[1] }}</p>
+                            <h3>{{ $name }}</h3>
+                            <p>{{ $facility->localized($locale, 'summary') }}</p>
+                            <span class="facility-card-more">{{ $moreLabel }} <span aria-hidden="true"><x-arrow /></span></span>
                         </div>
+                        <button type="button" class="facility-card-trigger" data-facility-open="facility-{{ $facility->id }}" aria-label="{{ $name }}: {{ $moreLabel }}"></button>
                     </article>
                 @endforeach
             </div>
+
+            @foreach ($cmsFacilities as $facility)
+                @php($name = $facility->localized($locale, 'name'))
+                @php($photos = $facility->photoPaths())
+                <dialog class="facility-dialog" id="facility-{{ $facility->id }}" aria-labelledby="facility-{{ $facility->id }}-title">
+                    <div class="facility-dialog-panel">
+                        <div class="facility-dialog-header">
+                            <h3 id="facility-{{ $facility->id }}-title">{{ $name }}</h3>
+                            <button type="button" class="facility-dialog-close" data-facility-close aria-label="{{ $english ? 'Close' : ($uzbek ? 'Yopish' : 'Закрыть') }}">×</button>
+                        </div>
+                        <div class="facility-dialog-photos" data-photos="{{ count($photos) }}">
+                            @foreach ($photos as $photo)
+                                <img src="{{ $facility::publicUrl($photo) }}" alt="{{ $name }}" loading="lazy">
+                            @endforeach
+                        </div>
+                        <p>{{ $facility->localized($locale, 'summary') }}</p>
+                        @if ($facility->detailLines($locale) !== [])
+                            <ul>
+                                @foreach ($facility->detailLines($locale) as $detail)
+                                    <li>{{ $detail }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                </dialog>
+            @endforeach
         </div>
     </section>
 
@@ -146,37 +127,13 @@
             <div class="certificate-list">
                 <article class="certificate-card">
                     <div><h3>OEKO-TEX®</h3><p>{{ $english ? 'Textile product safety certificate' : ($uzbek ? 'Tekstil mahsulotlari xavfsizligi sertifikati' : 'Сертификат безопасности текстильной продукции') }}</p></div>
-                    <a href="{{ asset('gurlan-assets/files/oeko.PDF') }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'Download' : ($uzbek ? 'Yuklab olish' : 'Скачать') }} ↗</a>
+                    <a href="{{ asset('gurlan-assets/files/oeko.PDF') }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'Download' : ($uzbek ? 'Yuklab olish' : 'Скачать') }} <x-arrow /></a>
                 </article>
                 <article class="certificate-card">
                     <div><h3>SEDEX</h3><p>{{ $english ? 'Ethical and responsible business standard' : ($uzbek ? 'Axloqiy va mas’uliyatli biznes standarti' : 'Стандарт этичной и ответственной деловой практики') }}</p></div>
-                    <a href="{{ asset('gurlan-assets/files/sedex.PDF') }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'Download' : ($uzbek ? 'Yuklab olish' : 'Скачать') }} ↗</a>
+                    <a href="{{ asset('gurlan-assets/files/sedex.PDF') }}" target="_blank" rel="noopener noreferrer">{{ $english ? 'Download' : ($uzbek ? 'Yuklab olish' : 'Скачать') }} <x-arrow /></a>
                 </article>
             </div>
-        </div>
-    </section>
-
-    <section class="content-section workshops-section" id="workshops">
-        <div class="section-shell">
-            <div class="section-heading">
-                <h2>{{ $site->text($locale, 'production', 'workshops_heading') }}</h2>
-            </div>
-            <div class="workshop-grid">
-                @foreach ($workshops as $workshop)
-                    <article class="workshop-card">
-                        <img src="{{ asset('gurlan-assets/'.$workshop[2]) }}" alt="{{ $workshop[0] }}" loading="lazy">
-                        <div>
-                            <h3>{{ $workshop[0] }}</h3>
-                            <ul>
-                                @foreach ($workshop[1] as $detail)
-                                    <li>{{ $detail }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-            <a class="text-button" href="{{ route('site.page', ['locale' => $locale, 'page' => 'contact']) }}">{{ $english ? 'Contacts' : ($uzbek ? 'Aloqa' : 'Контакты') }} <span>↗</span></a>
         </div>
     </section>
 @endsection

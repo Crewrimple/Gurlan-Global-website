@@ -24,6 +24,7 @@
                     ],
                     'Материалы' => [
                         ['admin.products.index', 'Продукция', '◇'],
+                        ['admin.production.index', 'Производство', '⚙'],
                         ['admin.news.index', 'Новости', '▤'],
                     ],
                     'Сайт' => [
