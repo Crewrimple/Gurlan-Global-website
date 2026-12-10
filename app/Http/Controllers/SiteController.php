@@ -6,8 +6,8 @@ use App\Models\ContactMessage;
 use App\Models\NewsPost;
 use App\Models\Product;
 use App\Models\TeamMember;
-use App\Rules\CaptchaVerified;
-use App\Services\Security\CaptchaService;
+use App\Rules\ImageCaptchaAnswer;
+use App\Services\Security\ImageCaptcha;
 use App\Services\SiteContentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,17 +44,17 @@ class SiteController extends Controller
         return view($view, $data);
     }
 
-    public function storeContact(Request $request, string $locale, CaptchaService $captcha): RedirectResponse
+    public function storeContact(Request $request, string $locale, ImageCaptcha $captcha): RedirectResponse
     {
         $countries = config('countries');
         $captchaMessage = match ($locale) {
-            'en' => 'Please confirm that you are not a robot.',
-            'uz' => 'Robot emasligingizni tasdiqlang.',
-            default => 'Подтвердите, что вы не робот.',
+            'en' => 'The characters from the picture are wrong. Please try again.',
+            'uz' => 'Rasmdagi belgilar noto‘g‘ri. Qayta urinib ko‘ring.',
+            default => 'Символы с картинки введены неверно. Попробуйте ещё раз.',
         };
 
         $validated = $request->validate([
-            $captcha->fieldName() => [$captcha->isEnabled() ? 'required' : 'nullable', 'string', new CaptchaVerified($captcha, $request->ip(), $captchaMessage)],
+            'captcha' => ['required', 'string', 'max:20', new ImageCaptchaAnswer($captcha, $captchaMessage)],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'country' => ['required', 'string', 'in:'.implode(',', array_keys($countries))],
@@ -63,7 +63,7 @@ class SiteController extends Controller
             'consent' => ['accepted'],
             'website' => ['nullable', 'max:0'],
         ], [
-            $captcha->fieldName().'.required' => $captchaMessage,
+            'captcha.required' => $captchaMessage,
         ]);
 
         $country = $countries[$validated['country']];

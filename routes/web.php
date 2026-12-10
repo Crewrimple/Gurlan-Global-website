@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\SiteSettingController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\AnalyticsConsentController;
 use App\Http\Controllers\AssistantController;
+use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\Mail\WebmailAuthController;
 use App\Http\Controllers\Mail\WebmailController;
 use App\Http\Controllers\SiteController;
@@ -83,6 +84,10 @@ Route::post('/{locale}/assistant', AssistantController::class)
     ->where('locale', 'ru|en|uz')
     ->middleware('throttle:12,1')
     ->name('site.assistant.store');
+
+Route::get('/captcha.png', CaptchaController::class)
+    ->middleware('throttle:60,1')
+    ->name('site.captcha');
 
 Route::post('/{locale}/contact', [SiteController::class, 'storeContact'])
     ->where('locale', 'ru|en|uz')

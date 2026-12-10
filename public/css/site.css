@@ -2838,48 +2838,80 @@ textarea:focus-visible {
     background: var(--green-light);
 }
 
-.captcha-control,
-.captcha-control label {
+.captcha-control {
     display: flex;
     align-items: center;
-}
-
-.captcha-control {
-    gap: 12px;
+    gap: 14px;
 }
 
 .captcha-control label {
-    gap: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .captcha-control input {
-    width: 54px;
+    width: 120px;
     padding: 7px 4px;
     border: 0;
     border-bottom: 1px solid var(--line);
     outline: none;
     background: transparent;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: .22em;
+    text-transform: uppercase;
 }
 
-.captcha-control button {
-    width: 31px;
-    height: 31px;
+.captcha-control input:focus {
+    border-bottom-color: var(--green);
+}
+
+.captcha-image {
+    position: relative;
+    display: block;
+    padding: 0;
     border: 1px solid var(--line);
-    border-radius: 50%;
-    background: transparent;
-    font-size: 20px;
-}
-
-.captcha-widget {
-    min-height: 65px;
-    display: flex;
-    align-items: center;
-}
-
-.captcha-widget iframe {
     border-radius: 12px;
+    overflow: hidden;
+    background: var(--paper);
+    cursor: pointer;
+    line-height: 0;
+}
+
+.captcha-image img {
+    display: block;
+    width: 190px;
+    height: 62px;
+    transition: opacity .25s ease;
+}
+
+.captcha-image img.is-loading {
+    opacity: .35;
+}
+
+.captcha-image span {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--green);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
+    opacity: .85;
+    transition: transform .3s ease;
+}
+
+.captcha-image:hover span {
+    transform: rotate(180deg);
+    opacity: 1;
 }
 
 .form-message {

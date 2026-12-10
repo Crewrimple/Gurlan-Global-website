@@ -1,13 +1,6 @@
 @extends('layouts.site')
-@inject('captcha', 'App\Services\Security\CaptchaService')
 
 @section('title', $site->text($locale, 'common', 'contact_title'))
-
-@if ($captcha->isEnabled())
-    @push('head-scripts')
-        <script defer src="{{ $captcha->scriptUrl($locale) }}"></script>
-    @endpush
-@endif
 
 @section('content')
     @php
@@ -138,17 +131,16 @@
                             </label>
                             <div class="contact-submit-row">
                                 <button class="submit-button" type="submit">{{ $english ? 'Send request' : ($uzbek ? 'So‘rov yuborish' : 'Отправить запрос') }} <span>↗</span></button>
-                                @if ($captcha->isEnabled())
-                                    <div class="captcha-widget {{ $captcha->widgetClass() }}" data-captcha-widget data-captcha-field="{{ $captcha->fieldName() }}" data-sitekey="{{ $captcha->siteKey() }}" data-theme="light" data-size="normal" data-language="{{ $locale }}"></div>
-                                @else
-                                    <div class="captcha-control">
-                                        <label>
-                                            <span data-captcha-question></span>
-                                            <input type="number" name="captcha" inputmode="numeric" required aria-label="{{ $english ? 'Captcha answer' : ($uzbek ? 'Misol javobi' : 'Ответ на пример') }}">
-                                        </label>
-                                        <button type="button" data-captcha-refresh aria-label="{{ $english ? 'Refresh question' : ($uzbek ? 'Misolni yangilash' : 'Обновить пример') }}">↻</button>
-                                    </div>
-                                @endif
+                                <div class="captcha-control" data-captcha>
+                                    <button class="captcha-image" type="button" data-captcha-refresh title="{{ $english ? 'Show another picture' : ($uzbek ? 'Boshqa rasm' : 'Другая картинка') }}">
+                                        <img src="{{ route('site.captcha') }}" width="190" height="62" alt="{{ $english ? 'Captcha' : ($uzbek ? 'Tekshiruv rasmi' : 'Проверочная картинка') }}" data-captcha-image decoding="async">
+                                        <span aria-hidden="true">↻</span>
+                                    </button>
+                                    <label>
+                                        <span>{{ $english ? 'Characters from the picture' : ($uzbek ? 'Rasmdagi belgilar' : 'Символы с картинки') }}</span>
+                                        <input type="text" name="captcha" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5" required aria-label="{{ $english ? 'Characters from the picture' : ($uzbek ? 'Rasmdagi belgilar' : 'Символы с картинки') }}">
+                                    </label>
+                                </div>
                             </div>
                             <p class="form-message form-error" data-form-error role="alert" hidden></p>
                             <p class="form-message form-success" data-form-note role="status" hidden></p>
