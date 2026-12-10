@@ -20,7 +20,7 @@ it('serves a fresh captcha image that is never cached', function () {
 
     $response->assertOk()
         ->assertHeader('Content-Type', 'image/png')
-        ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
+        ->assertHeader('Cache-Control', 'max-age=0, must-revalidate, no-cache, no-store, private');
 
     expect(substr($response->getContent(), 0, 8))->toBe("\x89PNG\r\n\x1a\n")
         ->and(session(ImageCaptcha::SESSION_KEY))->toHaveKeys(['hash', 'expires']);
