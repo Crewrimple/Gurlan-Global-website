@@ -165,7 +165,10 @@ it('uploads and stores a product for an administrator', function () {
 });
 
 it('stores a valid public contact request in the admin inbox', function () {
+    $captcha = app(\App\Services\Security\ImageCaptcha::class)->issue();
+
     $this->post(route('site.contact.store', ['locale' => 'ru']), [
+        'captcha' => $captcha,
         'name' => 'Контакт',
         'email' => 'contact@example.com',
         'country' => 'UZ',

@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Support\Facades\Http;
+use App\Services\Security\ImageCaptcha;
 
 function contactPayload(array $overrides = []): array
 {
@@ -15,64 +15,49 @@ function contactPayload(array $overrides = []): array
     ], $overrides);
 }
 
-function enableTurnstile(): void
-{
-    config()->set('services.captcha', ['provider' => 'turnstile', 'site_key' => '1x00000000000000000000AA', 'secret' => '1x0000000000000000000000000000000AA', 'min_score' => 0.5]);
-    config()->set('app.url', 'https://gurlanglobal.com');
-}
+it('serves a fresh captcha image that is never cached', function () {
+    $response = $this->get(route('site.captcha'));
 
-it('falls back to the arithmetic check while no captcha keys are configured', function () {
-    config()->set('services.captcha', ['provider' => 'turnstile', 'site_key' => null, 'secret' => null, 'min_score' => 0.5]);
+    $response->assertOk()
+        ->assertHeader('Content-Type', 'image/png')
+        ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
 
-    $this->get('/ru/contact')->assertOk()->assertSee('data-captcha-question', false)->assertDontSee('cf-turnstile');
-    $this->post(route('site.contact.store', ['locale' => 'ru']), contactPayload())->assertSessionHasNoErrors();
+    expect(substr($response->getContent(), 0, 8))->toBe("\x89PNG\r\n\x1a\n")
+        ->and(session(ImageCaptcha::SESSION_KEY))->toHaveKeys(['hash', 'expires']);
 });
 
-it('renders the turnstile widget and script when configured', function () {
-    enableTurnstile();
-
-    $this->get('/uz/contact')->assertOk()
-        ->assertSee('challenges.cloudflare.com/turnstile/v0/api.js', false)
-        ->assertSee('class="captcha-widget cf-turnstile"', false)
-        ->assertSee('data-sitekey="1x00000000000000000000AA"', false)
-        ->assertDontSee('data-captcha-question', false);
+it('shows the captcha picture on the contact form', function () {
+    $this->get('/ru/contact')->assertOk()
+        ->assertSee(route('site.captcha'), false)
+        ->assertSee('name="captcha"', false)
+        ->assertSee('Символы с картинки');
 });
 
-it('accepts a contact request only after the captcha provider confirms the token', function () {
-    enableTurnstile();
-    Http::fake([
-        'challenges.cloudflare.com/*' => Http::sequence()
-            ->push(['success' => true, 'hostname' => 'gurlanglobal.com'])
-            ->push(['success' => false, 'error-codes' => ['invalid-input-response']]),
-    ]);
+it('accepts the request only with the code from the issued picture, once', function () {
+    $code = app(ImageCaptcha::class)->issue();
 
-    $this->post(route('site.contact.store', ['locale' => 'ru']), contactPayload(['cf-turnstile-response' => 'good-token']))
-        ->assertRedirect(route('site.page', ['locale' => 'ru', 'page' => 'contact']));
-    Http::assertSent(fn ($request) => $request['secret'] === '1x0000000000000000000000000000000AA' && $request['response'] === 'good-token');
+    $this->post(route('site.contact.store', ['locale' => 'ru']), contactPayload(['captcha' => strtolower($code)]))
+        ->assertRedirect(route('site.page', ['locale' => 'ru', 'page' => 'contact']))
+        ->assertSessionHasNoErrors();
     $this->assertDatabaseHas('contact_messages', ['email' => 'contact@example.com']);
 
-    $this->post(route('site.contact.store', ['locale' => 'ru']), contactPayload(['email' => 'second@example.com', 'cf-turnstile-response' => 'bad-token']))
-        ->assertSessionHasErrors(['cf-turnstile-response' => 'Подтвердите, что вы не робот.']);
-    $this->assertDatabaseMissing('contact_messages', ['email' => 'second@example.com']);
+    $this->post(route('site.contact.store', ['locale' => 'ru']), contactPayload(['email' => 'again@example.com', 'captcha' => $code]))
+        ->assertSessionHasErrors(['captcha' => 'Символы с картинки введены неверно. Попробуйте ещё раз.']);
+    $this->assertDatabaseMissing('contact_messages', ['email' => 'again@example.com']);
 });
 
-it('rejects a contact request without a captcha token or from another hostname', function () {
-    enableTurnstile();
-    Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => true, 'hostname' => 'evil.example'])]);
-
+it('rejects wrong, missing and expired captcha answers', function () {
     $this->post(route('site.contact.store', ['locale' => 'en']), contactPayload())
-        ->assertSessionHasErrors(['cf-turnstile-response' => 'Please confirm that you are not a robot.']);
-    Http::assertNothingSent();
+        ->assertSessionHasErrors(['captcha' => 'The characters from the picture are wrong. Please try again.']);
 
-    $this->post(route('site.contact.store', ['locale' => 'en']), contactPayload(['cf-turnstile-response' => 'token']))
-        ->assertSessionHasErrors('cf-turnstile-response');
+    app(ImageCaptcha::class)->issue();
+    $this->post(route('site.contact.store', ['locale' => 'uz']), contactPayload(['captcha' => 'WRONG']))
+        ->assertSessionHasErrors(['captcha' => 'Rasmdagi belgilar noto‘g‘ri. Qayta urinib ko‘ring.']);
+
+    $code = app(ImageCaptcha::class)->issue();
+    $this->travel(ImageCaptcha::LIFETIME_MINUTES + 1)->minutes();
+    $this->post(route('site.contact.store', ['locale' => 'en']), contactPayload(['captcha' => $code]))
+        ->assertSessionHasErrors('captcha');
+
     $this->assertDatabaseCount('contact_messages', 0);
-});
-
-it('supports google recaptcha with its own field and endpoint', function () {
-    config()->set('services.captcha', ['provider' => 'recaptcha', 'site_key' => 'site', 'secret' => 'secret', 'min_score' => 0.5]);
-    Http::fake(['www.google.com/recaptcha/api/siteverify' => Http::response(['success' => true, 'score' => 0.9, 'hostname' => 'localhost'])]);
-
-    $this->get('/en/contact')->assertOk()->assertSee('class="captcha-widget g-recaptcha"', false)->assertSee('recaptcha/api.js?hl=en', false);
-    $this->post(route('site.contact.store', ['locale' => 'en']), contactPayload(['g-recaptcha-response' => 'token']))->assertSessionHasNoErrors();
 });
