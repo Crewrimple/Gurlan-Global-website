@@ -35,6 +35,19 @@ return [
         ],
     ],
 
+    'zoho' => [
+        'client_id' => env('ZOHO_CLIENT_ID'),
+        'client_secret' => env('ZOHO_CLIENT_SECRET'),
+        'accounts_url' => rtrim((string) env('ZOHO_ACCOUNTS_URL', 'https://accounts.zoho.eu'), '/'),
+        'mail_api_url' => rtrim((string) env('ZOHO_MAIL_API_URL', 'https://mail.zoho.eu'), '/'),
+        'imap_host' => env('ZOHO_IMAP_HOST', 'imap.zoho.eu'),
+        'imap_port' => (int) env('ZOHO_IMAP_PORT', 993),
+        'smtp_host' => env('ZOHO_SMTP_HOST', 'smtp.zoho.eu'),
+        'smtp_port' => (int) env('ZOHO_SMTP_PORT', 465),
+        'mail_domain' => env('ZOHO_MAIL_DOMAIN', 'gurlanglobal.com'),
+        'org_id' => env('ZOHO_ORG_ID'),
+    ],
+
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'model' => env('OPENAI_MODEL', 'gpt-4.1-mini'),

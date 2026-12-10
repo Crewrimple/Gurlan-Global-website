@@ -301,58 +301,35 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const contactForm = document.querySelector('[data-contact-form]');
-    const captchaQuestion = document.querySelector('[data-captcha-question]');
+    const captchaImage = contactForm?.querySelector('[data-captcha-image]');
     const captchaInput = contactForm?.querySelector('[name="captcha"]');
-    let captchaAnswer = 0;
 
     const refreshCaptcha = () => {
-        const firstNumber = Math.floor(Math.random() * 8) + 1;
-        const secondNumber = Math.floor(Math.random() * 8) + 1;
-        captchaAnswer = firstNumber + secondNumber;
+        if (!captchaImage) {
+            return;
+        }
 
-        if (captchaQuestion) {
-            captchaQuestion.textContent = `${firstNumber} + ${secondNumber} =`;
+        const base = captchaImage.getAttribute('src').split('?')[0];
+        captchaImage.classList.add('is-loading');
+        captchaImage.src = `${base}?t=${Date.now()}`;
+        captchaImage.addEventListener('load', () => captchaImage.classList.remove('is-loading'), { once: true });
+
+        if (captchaInput) {
+            captchaInput.value = '';
+            captchaInput.focus();
         }
     };
 
-    document.querySelector('[data-captcha-refresh]')?.addEventListener('click', refreshCaptcha);
+    contactForm?.querySelector('[data-captcha-refresh]')?.addEventListener('click', refreshCaptcha);
 
-    if (contactForm && captchaQuestion && captchaInput) {
-        refreshCaptcha();
-
-        contactForm.addEventListener('submit', (event) => {
-            event.preventDefault();
-
-            const errorMessage = contactForm.querySelector('[data-form-error]');
-            const successMessage = contactForm.querySelector('[data-form-note]');
-
-            if (errorMessage) {
-                errorMessage.hidden = true;
-            }
-
-            if (successMessage) {
-                successMessage.hidden = true;
-            }
-
-            if (Number(captchaInput.value) !== captchaAnswer) {
-                if (errorMessage) {
-                    errorMessage.textContent = document.documentElement.lang === 'en'
-                        ? 'The answer is incorrect. Please try again.'
-                        : (document.documentElement.lang === 'uz'
-                            ? 'Javob noto‘g‘ri. Qayta urinib ko‘ring.'
-                            : 'Неверный ответ. Попробуйте ещё раз.');
-                    errorMessage.hidden = false;
-                }
-
-                refreshCaptcha();
-                captchaInput.value = '';
-                captchaInput.focus();
-
-                return;
-            }
-
-            contactForm.submit();
+    if (contactForm && captchaInput) {
+        captchaInput.addEventListener('input', () => {
+            captchaInput.value = captchaInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 5);
         });
+
+        if (contactForm.closest('.contact-form-card')?.querySelector('.form-error')) {
+            refreshCaptcha();
+        }
     }
 
     const analyticsConsent = document.querySelector('[data-analytics-consent]');

@@ -299,6 +299,7 @@ textarea:focus-visible {
 .catalog-link,
 .header-contact,
 .phone-icon,
+.mail-icon,
 .language-switch a {
     min-height: 38px;
     display: inline-flex;
@@ -312,6 +313,7 @@ textarea:focus-visible {
 .site-header.is-transparent .catalog-link,
 .site-header.is-transparent .header-contact,
 .site-header.is-transparent .phone-icon,
+.site-header.is-transparent .mail-icon,
 .site-header.is-transparent .language-switch a {
     border-color: rgba(255, 255, 255, .35);
 }
@@ -343,14 +345,16 @@ textarea:focus-visible {
     font-weight: 600;
 }
 
-.phone-icon {
+.phone-icon,
+.mail-icon {
     width: 38px;
     height: 38px;
     background: rgba(255, 255, 255, .72);
     color: var(--green);
 }
 
-.phone-icon svg {
+.phone-icon svg,
+.mail-icon svg {
     width: 15px;
     height: 15px;
     fill: none;
@@ -405,7 +409,8 @@ textarea:focus-visible {
 }
 
 .site-header.is-transparent .catalog-link,
-.site-header.is-transparent .phone-icon {
+.site-header.is-transparent .phone-icon,
+.site-header.is-transparent .mail-icon {
     background: rgba(255, 255, 255, .12);
     color: #fff;
     backdrop-filter: blur(12px);
@@ -2833,38 +2838,80 @@ textarea:focus-visible {
     background: var(--green-light);
 }
 
-.captcha-control,
-.captcha-control label {
+.captcha-control {
     display: flex;
     align-items: center;
-}
-
-.captcha-control {
-    gap: 12px;
+    gap: 14px;
 }
 
 .captcha-control label {
-    gap: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .captcha-control input {
-    width: 54px;
+    width: 120px;
     padding: 7px 4px;
     border: 0;
     border-bottom: 1px solid var(--line);
     outline: none;
     background: transparent;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: .22em;
+    text-transform: uppercase;
 }
 
-.captcha-control button {
-    width: 31px;
-    height: 31px;
+.captcha-control input:focus {
+    border-bottom-color: var(--green);
+}
+
+.captcha-image {
+    position: relative;
+    display: block;
+    padding: 0;
     border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--paper);
+    cursor: pointer;
+    line-height: 0;
+}
+
+.captcha-image img {
+    display: block;
+    width: 190px;
+    height: 62px;
+    transition: opacity .25s ease;
+}
+
+.captcha-image img.is-loading {
+    opacity: .35;
+}
+
+.captcha-image span {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
     border-radius: 50%;
-    background: transparent;
-    font-size: 20px;
+    background: var(--green);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
+    opacity: .85;
+    transition: transform .3s ease;
+}
+
+.captcha-image:hover span {
+    transform: rotate(180deg);
+    opacity: 1;
 }
 
 .form-message {
@@ -3606,7 +3653,8 @@ textarea:focus-visible {
     .desktop-nav,
     .catalog-link,
     .header-contact,
-    .phone-icon {
+    .phone-icon,
+    .mail-icon {
         display: none;
     }
 
@@ -3623,7 +3671,8 @@ textarea:focus-visible {
     .desktop-nav,
     .catalog-link,
     .header-contact,
-    .phone-icon {
+    .phone-icon,
+    .mail-icon {
         display: none;
     }
 
@@ -4373,6 +4422,7 @@ textarea:focus-visible {
     .catalog-link,
     .header-contact,
     .phone-icon,
+    .mail-icon,
     .video-link,
     .solid-button,
     .submit-button,
@@ -4386,6 +4436,7 @@ textarea:focus-visible {
     .catalog-link:hover,
     .header-contact:hover,
     .phone-icon:hover,
+    .mail-icon:hover,
     .video-link:hover,
     .solid-button:hover,
     .submit-button:hover,
@@ -4439,11 +4490,13 @@ textarea:focus-visible {
     }
 
     .site-header.is-transparent .catalog-link:hover,
-    .site-header.is-transparent .phone-icon:hover {
+    .site-header.is-transparent .phone-icon:hover,
+    .site-header.is-transparent .mail-icon:hover {
         background: rgba(255, 255, 255, .24);
     }
 
-    .phone-icon:hover {
+    .phone-icon:hover,
+    .mail-icon:hover {
         background: #e8f7e9;
         color: var(--green);
     }
@@ -4622,4 +4675,8 @@ textarea:focus-visible {
             animation: none;
         }
     }
+}
+
+.mobile-menu-mail {
+    margin-top: 12px;
 }

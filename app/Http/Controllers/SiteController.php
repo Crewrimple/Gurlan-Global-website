@@ -6,6 +6,8 @@ use App\Models\ContactMessage;
 use App\Models\NewsPost;
 use App\Models\Product;
 use App\Models\TeamMember;
+use App\Rules\ImageCaptchaAnswer;
+use App\Services\Security\ImageCaptcha;
 use App\Services\SiteContentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,11 +44,17 @@ class SiteController extends Controller
         return view($view, $data);
     }
 
-    public function storeContact(Request $request, string $locale): RedirectResponse
+    public function storeContact(Request $request, string $locale, ImageCaptcha $captcha): RedirectResponse
     {
         $countries = config('countries');
+        $captchaMessage = match ($locale) {
+            'en' => 'The characters from the picture are wrong. Please try again.',
+            'uz' => 'Rasmdagi belgilar noto‘g‘ri. Qayta urinib ko‘ring.',
+            default => 'Символы с картинки введены неверно. Попробуйте ещё раз.',
+        };
 
         $validated = $request->validate([
+            'captcha' => ['required', 'string', 'max:20', new ImageCaptchaAnswer($captcha, $captchaMessage)],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
             'country' => ['required', 'string', 'in:'.implode(',', array_keys($countries))],
@@ -54,6 +62,8 @@ class SiteController extends Controller
             'message' => ['required', 'string', 'max:5000'],
             'consent' => ['accepted'],
             'website' => ['nullable', 'max:0'],
+        ], [
+            'captcha.required' => $captchaMessage,
         ]);
 
         $country = $countries[$validated['country']];

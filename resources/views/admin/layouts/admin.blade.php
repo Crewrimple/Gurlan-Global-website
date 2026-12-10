@@ -30,6 +30,9 @@
                         ['admin.settings.edit', 'Контакты и карта', '⌖'],
                         ['admin.messages.index', 'Заявки', '✉'],
                     ],
+                    'Почта' => [
+                        ['admin.mail.index', 'Почтовые ящики', '@'],
+                    ],
                 ] as $section => $items)
                     <div class="admin-nav-section">
                         <p>{{ $section }}</p>
@@ -56,7 +59,10 @@
                     <span class="admin-status-dot"></span>
                     Сайт доступен
                 </div>
-                <a href="{{ route('site.page', ['locale' => 'ru']) }}" target="_blank" rel="noopener">Открыть сайт <span>↗</span></a>
+                <div class="admin-topbar-links">
+                    <a href="{{ route('webmail.login') }}" target="_blank" rel="noopener">Почта <span>↗</span></a>
+                    <a href="{{ route('site.page', ['locale' => 'ru']) }}" target="_blank" rel="noopener">Открыть сайт <span>↗</span></a>
+                </div>
             </header>
             <div class="admin-content">
                 @if (session('status'))
